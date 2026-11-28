@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const src = fileURLToPath(new URL('../src/lib/', import.meta.url));
 const bundle = await buildOnce({ configFile: false, logLevel: 'silent', build: { ssr: true, write: false, rollupOptions: { input: 'virtual:package5' } }, plugins: [{ name: 'package5-data', resolveId: (id) => id === 'virtual:package5' ? '\0package5' : undefined, load: (id) => id === '\0package5' ? `export * from ${JSON.stringify(src + 'usageApi.ts')}; export * from ${JSON.stringify(src + 'skillsApi.ts')}; export * from ${JSON.stringify(src + 'librarySearch.ts')}; export * as transport from ${JSON.stringify(src + 't3.ts')};` : undefined }] });
 const entry = entryChunk(bundle);
-const { parseProviderUsage, peakUsage, resetsIn, parseSkills, parseFileSearch, isLibraryPage, searchLibrary, transport } = await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`);
+const { parseProviderUsage, peakUsage, resetsInParts, parseSkills, parseFileSearch, isLibraryPage, searchLibrary, transport } = await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`);
 
 test('quota windows preserve actual provider percent, reset and availability without inventing entitlements', () => {
   const rows = parseProviderUsage({ providers: [{ instanceId: 'codex', driver: 'codex', displayName: 'Codex', usageLimits: { checkedAt: '2026-10-31T00:00:00Z', windows: [{ id: 'weekly', label: 'Weekly', usedPercent: 53, resetsAt: '2026-11-04T00:00:00Z' }, { id: 'bad', label: 'Future', usedPercent: 900 }], resetCredits: { availableCount: 1 }, externalUsage: { url: 'javascript:unsafe' } } }, { instanceId: 'other', displayName: 'Other', usageLimits: { unavailable: { reason: 'unsupported' }, windows: [] } }] });
@@ -47,9 +47,9 @@ test('usage hides disabled providers, reads resets the native way and finds the 
   assert.equal(peakUsage(rows), 96);
   assert.equal(peakUsage([]), null);
   const now = Date.parse('2026-10-31T00:00:00Z'), at = (minutes) => new Date(now + minutes * 60000).toISOString();
-  assert.equal(resetsIn(at(5760), now), 'Resets in 4 days');
-  assert.equal(resetsIn(at(540), now), 'Resets in 9 hours');
-  assert.equal(resetsIn(at(45), now), 'Resets in 45 minutes');
-  assert.equal(resetsIn(at(1), now), 'Resets in 1 minute');
-  assert.equal(resetsIn(at(-5), now), 'Resets soon');
+  assert.deepEqual(resetsInParts(at(5760), now), { count: 4, unit: 'day' });
+  assert.deepEqual(resetsInParts(at(540), now), { count: 9, unit: 'hour' });
+  assert.deepEqual(resetsInParts(at(45), now), { count: 45, unit: 'minute' });
+  assert.deepEqual(resetsInParts(at(1), now), { count: 1, unit: 'minute' });
+  assert.equal(resetsInParts(at(-5), now), null);
 });

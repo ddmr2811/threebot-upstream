@@ -22,20 +22,24 @@ import type { ModelSelection, Settings } from "../lib/types";
 import { saveVoiceSettings } from "../lib/voiceChat";
 import { cloudTranscription, PROVIDER_LABELS, saveCloudTranscription, type CloudProvider, type CloudTranscription, type CloudTranscriptionPatch } from "../lib/cloudSpeech";
 import { useVoiceSettings, voiceLanguageOptions } from "./VoiceDock";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { SUPPORTED_LOCALES, SYSTEM_LANGUAGE, nativeLanguageName, resolveLocale } from "../i18n/locales";
+import { setLanguage, useI18n } from "../i18n/runtime";
 
 const PANES = [
-  { id: "general", label: "General", icon: <Gear size={16} /> },
-  { id: "bots", label: "Bots", icon: <BotIcon size={16} /> },
-  { id: "appearance", label: "Appearance", icon: <Palette size={16} /> },
-  { id: "computer", label: "Computer", icon: <Monitor size={16} /> },
-  { id: "machines", label: "Machines", icon: <Network size={16} /> },
-  { id: "permissions", label: "Permissions", icon: <Shield size={16} /> },
-  { id: "notifications", label: "Notifications", icon: <Bell size={16} /> },
-  { id: "vault", label: "Vault", icon: <Vault size={16} /> },
-  { id: "access", label: "Remote access", icon: <Globe size={16} /> },
-  { id: "updates", label: "Updates", icon: <Download size={16} /> },
-  { id: "beta", label: "Beta", icon: <FlaskConical size={16} /> },
-  { id: "usage-stats", label: "Usage stats", icon: <Activity size={16} /> },
+  { id: "general", label: msg("General"), icon: <Gear size={16} /> },
+  { id: "bots", label: msg("Bots"), icon: <BotIcon size={16} /> },
+  { id: "appearance", label: msg("Appearance"), icon: <Palette size={16} /> },
+  { id: "computer", label: msg("Computer"), icon: <Monitor size={16} /> },
+  { id: "machines", label: msg("Machines"), icon: <Network size={16} /> },
+  { id: "permissions", label: msg("Permissions"), icon: <Shield size={16} /> },
+  { id: "notifications", label: msg("Notifications"), icon: <Bell size={16} /> },
+  { id: "vault", label: msg("Vault"), icon: <Vault size={16} /> },
+  { id: "access", label: msg("Remote access"), icon: <Globe size={16} /> },
+  { id: "updates", label: msg("Updates"), icon: <Download size={16} /> },
+  { id: "beta", label: msg("Beta"), icon: <FlaskConical size={16} /> },
+  { id: "usage-stats", label: msg("Usage stats"), icon: <Activity size={16} /> },
 ];
 
 type SaveSettings = (patch: Partial<Settings>) => Promise<boolean>;
@@ -60,7 +64,7 @@ export function SettingsDialog() {
       await saveSettings(patch);
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Couldn't save settings";
+      const message = error instanceof Error ? error.message : m(msg("Couldn't save settings"));
       setError(message);
       toast(message);
       return false;
@@ -68,20 +72,20 @@ export function SettingsDialog() {
   };
   return (
     <SettingsSave.Provider value={save}>
-      <Modal onClose={() => openDialog(null)} title={pane === "overview" ? <span className="sr-only">Settings</span> : pane === "vault" ? "Vault" : pane === "usage" ? "Usage" : pane === "appearance" ? "Appearance" : pane === "account" ? "Account" : pane === "timezone" ? "Time Zone" : pane === "models" ? "Models" : PANES.find((p) => p.id === pane)?.label ?? "Settings"} onBack={pane !== "overview" ? () => navigatePane("overview") : undefined} className={`settings-modal h-[min(640px,88vh)] w-[min(880px,94vw)] ${pane === "appearance" ? "settings-appearance" : ""}`}>
+      <Modal onClose={() => openDialog(null)} title={pane === "overview" ? <span className="sr-only">{m(msg("Settings"))}</span> : pane === "vault" ? m(msg("Vault")) : pane === "usage" ? m(msg("Usage")) : pane === "appearance" ? m(msg("Appearance")) : pane === "account" ? m(msg("Account")) : pane === "timezone" ? m(msg("Time Zone")) : pane === "models" ? m(msg("Models")) : m(PANES.find((p) => p.id === pane)?.label ?? msg("Settings"))} onBack={pane !== "overview" ? () => navigatePane("overview") : undefined} className={`settings-modal h-[min(640px,88vh)] w-[min(880px,94vw)] ${pane === "appearance" ? "settings-appearance" : ""}`}>
         <div className="relative flex h-full min-h-0 flex-col sm:flex-row">
-          <nav aria-label="Settings categories" className="settings-nav scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 pr-12 sm:block sm:w-[200px] sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3">
+          <nav aria-label={m(msg("Settings categories"))} className="settings-nav scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 pr-12 sm:block sm:w-[200px] sm:overflow-visible sm:border-r sm:border-b-0 sm:p-3">
             {PANES.map((p) => (
               <button key={p.id} onClick={() => navigatePane(p.id)} aria-current={pane === p.id ? "page" : undefined}
                 className={clsx("flex h-9 shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] sm:w-full", pane === p.id ? "bg-active" : "hover:bg-hover")}>
-                <span className="text-muted">{p.icon}</span>{p.label}
+                <span className="text-muted">{p.icon}</span>{m(p.label)}
               </button>
             ))}
-            <button onClick={() => setApps(true)} className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] hover:bg-hover sm:w-full"><Plug size={16} className="text-muted" />Connect apps</button>
+            <button onClick={() => setApps(true)} className="flex h-9 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] hover:bg-hover sm:w-full"><Plug size={16} className="text-muted" />{m(msg("Connect apps"))}</button>
           </nav>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {pending && <div role="status" className="shrink-0 px-4 py-2 text-[13px] text-muted">Saving…</div>}
-            {error && <div role="alert" className="shrink-0 px-4 py-2 text-[13px] text-danger">Couldn't save: {error}</div>}
+            {pending && <div role="status" className="shrink-0 px-4 py-2 text-[13px] text-muted">{m(msg("Saving…"))}</div>}
+            {error && <div role="alert" className="shrink-0 px-4 py-2 text-[13px] text-danger">{m(msg("Couldn't save: {error}", { error }))}</div>}
             <div ref={content} key={pane} className="settings-content scroll-thin min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6">
               {!settings ? <div role="status" className="grid h-32 place-items-center"><Spinner /></div> : <fieldset disabled={pending} className="min-w-0">
                 {pane === "overview" && <SettingsHome s={settings} onPane={navigatePane} onApps={() => setApps(true)} onSkills={() => setSkills(true)} />}
@@ -124,35 +128,36 @@ function SettingsHome({ s, onApps, onSkills, onPane: pane }: { s: Settings; onAp
     if (signingOut) return;
     setSigningOut(true);
     try { const target = await signOutTarget(); await forgetDeviceCopy(); await api.logout(); location.href = target; }
-    catch { setSigningOut(false); toast("Couldn't sign out. Try again."); }
+    catch { setSigningOut(false); toast(m(msg("Couldn't sign out. Try again."))); }
   };
   return <div className="settings-home pt-16">
     <Group>
-      <button onClick={() => pane("account")} className="settings-home-row flex w-full items-center gap-3 px-5 py-4 text-left"><span className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-app text-[18px] font-semibold">{(s.userName || "You")[0].toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block text-[14.5px]">{s.userName || "You"}</span><span className="mt-0.5 block text-[13px] text-muted">Account</span></span><ChevronRight size={20} className="shrink-0 text-muted" /></button>
-      <SettingsHomeLink title="Usage" detail={usagePeak === null ? undefined : `${usagePeak}%`} onClick={() => pane("usage")} />
-      <SettingsHomeLink title="Vault" description="Logins and contact info your Bots can use" onClick={() => pane("vault")} />
+      <button onClick={() => pane("account")} className="settings-home-row flex w-full items-center gap-3 px-5 py-4 text-left"><span className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-app text-[18px] font-semibold">{(s.userName || m(msg("You")))[0].toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block text-[14.5px]">{s.userName || m(msg("You"))}</span><span className="mt-0.5 block text-[13px] text-muted">{m(msg("Account"))}</span></span><ChevronRight size={20} className="shrink-0 text-muted" /></button>
+      <SettingsHomeLink title={m(msg("Usage"))} detail={usagePeak === null ? undefined : `${usagePeak}%`} onClick={() => pane("usage")} />
+      <SettingsHomeLink title={m(msg("Vault"))} description={m(msg("Logins and contact info your Bots can use"))} onClick={() => pane("vault")} />
     </Group>
-    <Group><SettingsHomeLink title="Connect apps" description="Search plugins" onClick={onApps} /></Group>
-    <Group title="Bot">
-      <SettingsHomeLink title="Permissions" description={`${s.autoReview !== false ? "Auto-review" : "Full access"} · ${rules} rules`} onClick={() => pane("permissions")} />
-      <Row title="Set Time Zone Automatically" desc="Use this device’s time zone in Bot settings."><Switch checked={!s.timezone} onChange={(auto) => save({ timezone: auto ? "" : timezone })} label="Set Time Zone Automatically" /></Row>
-      <SettingsHomeLink title="Time Zone" detail={timezone} disabled={!s.timezone} onClick={() => pane("timezone")} />
-      <SettingsHomeLink title="Models" description="Default, backup and avatar drawing models" onClick={() => pane("models")} />
-      <SettingsHomeLink title="Bots" description="Make a Bot from one of your projects" onClick={() => pane("bots")} />
-      <SettingsHomeLink title="Bot Computer" onClick={() => pane("computer")} />
-      <SettingsHomeLink title="Machines" description="Your linked computers and where coding work runs" onClick={() => pane("machines")} />
+    <Group><SettingsHomeLink title={m(msg("Connect apps"))} description={m(msg("Search plugins"))} onClick={onApps} /></Group>
+    <Group title={m(msg("Bot"))}>
+      <SettingsHomeLink title={m(msg("Permissions"))} description={`${s.autoReview !== false ? m(msg("Auto-review")) : m(msg("Full access"))} · ${m(msg("{count, plural, one {{count} rule} other {{count} rules}}", { count: rules }))}`} onClick={() => pane("permissions")} />
+      <Row title={m(msg("Set Time Zone Automatically"))} desc={m(msg("Use this device’s time zone in Bot settings."))}><Switch checked={!s.timezone} onChange={(auto) => save({ timezone: auto ? "" : timezone })} label={m(msg("Set Time Zone Automatically"))} /></Row>
+      <SettingsHomeLink title={m(msg("Time Zone"))} detail={timezone} disabled={!s.timezone} onClick={() => pane("timezone")} />
+      <SettingsHomeLink title={m(msg("Models"))} description={m(msg("Default, backup and avatar drawing models"))} onClick={() => pane("models")} />
+      <SettingsHomeLink title={m(msg("Bots"))} description={m(msg("Make a Bot from one of your projects"))} onClick={() => pane("bots")} />
+      <SettingsHomeLink title={m(msg("Bot Computer"))} onClick={() => pane("computer")} />
+      <SettingsHomeLink title={m(msg("Machines"))} description={m(msg("Your linked computers and where coding work runs"))} onClick={() => pane("machines")} />
     </Group>
-    <Group title="Voice">
-      <Row title="Voice language" desc="Used for dictation and voice calls.">
-        <Select label="Voice language" value={voiceSettings.lang} onChange={(lang) => saveVoiceSettings({ lang, voice: null })} options={voiceLanguageOptions()} />
+    <Group><LanguageRow /></Group>
+    <Group title={m(msg("Voice"))}>
+      <Row title={m(msg("Voice language"))} desc={m(msg("Used for dictation and voice calls."))}>
+        <Select label={m(msg("Voice language"))} value={voiceSettings.lang} onChange={(lang) => saveVoiceSettings({ lang, voice: null })} options={voiceLanguageOptions()} />
       </Row>
       <T3DictationRow />
     </Group>
-    <Group><SettingsHomeLink title="Appearance" detail={`${s.theme === "system" ? "System" : s.theme === "dark" ? "Dark" : "Light"} · ${paletteLabel(s.palette)}`} onClick={() => pane("appearance")} /></Group>
-    <Group><SettingsHomeLink title="Notifications" description="Push on this device, devices and a test notification" onClick={() => pane("notifications")} /></Group>
-    <Group><SettingsHomeLink title="Remote access" description="Open Threebot on your phone and other computers" onClick={() => pane("access")} /></Group>
-    <Group><SettingsHomeLink title="Skills" onClick={onSkills} /><SettingsHomeLink title="Updates" detail={update ? `${update.version} available` : undefined} onClick={() => pane("updates")} /><SettingsHomeLink title="Beta" description="Try experimental features" onClick={() => pane("beta")} /><SettingsHomeLink title="Usage stats" description="Anonymous, off unless you turn them on" onClick={() => pane("usage-stats")} /></Group>
-    <Group><SettingsHomeLink title={signingOut ? "Signing out…" : "Sign Out"} disabled={signingOut} onClick={() => void signOut()} /></Group>
+    <Group><SettingsHomeLink title={m(msg("Appearance"))} detail={`${s.theme === "system" ? m(msg("System")) : s.theme === "dark" ? m(msg("Dark")) : m(msg("Light"))} · ${paletteLabel(s.palette)}`} onClick={() => pane("appearance")} /></Group>
+    <Group><SettingsHomeLink title={m(msg("Notifications"))} description={m(msg("Push on this device, devices and a test notification"))} onClick={() => pane("notifications")} /></Group>
+    <Group><SettingsHomeLink title={m(msg("Remote access"))} description={m(msg("Open Threebot on your phone and other computers"))} onClick={() => pane("access")} /></Group>
+    <Group><SettingsHomeLink title={m(msg("Skills"))} onClick={onSkills} /><SettingsHomeLink title={m(msg("Updates"))} detail={update ? m(msg("{version} available", { version: update.version })) : undefined} onClick={() => pane("updates")} /><SettingsHomeLink title={m(msg("Beta"))} description={m(msg("Try experimental features"))} onClick={() => pane("beta")} /><SettingsHomeLink title={m(msg("Usage stats"))} description={m(msg("Anonymous, off unless you turn them on"))} onClick={() => pane("usage-stats")} /></Group>
+    <Group><SettingsHomeLink title={signingOut ? m(msg("Signing out…")) : m(msg("Sign Out"))} disabled={signingOut} onClick={() => void signOut()} /></Group>
   </div>;
 }
 
@@ -173,20 +178,21 @@ function General({ s, accountOnly = false }: { s: Settings; accountOnly?: boolea
   };
   return (
     <>
-      <Group title="Account">
-        <Row title="Your name" desc="Your Bots use it when they talk to you.">
-          <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.stopPropagation(); setName(s.userName); } }} placeholder="Enter your name" className="settings-input w-48" />
+      <Group title={m(msg("Account"))}>
+        <Row title={m(msg("Your name"))} desc={m(msg("Your Bots use it when they talk to you."))}>
+          <input aria-label={m(msg("Your name"))} value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { e.stopPropagation(); setName(s.userName); } }} placeholder={m(msg("Enter your name"))} className="settings-input w-48" />
         </Row>
       </Group>
-      {!accountOnly && <Group title="Bot">
-        <Row title="Timezone" desc="Display preference. T3 routines use the server’s time zone.">
-          <Select label="Timezone" value={s.timezone || ""} onChange={(v) => save({ timezone: v })} options={[["", "Computer default"], ...tzs.map((z): [string, string] => [z, z])]} />
+      {!accountOnly && <Group title={m(msg("Bot"))}>
+        <Row title={m(msg("Timezone"))} desc={m(msg("Display preference. T3 routines use the server’s time zone."))}>
+          <Select label={m(msg("Timezone"))} value={s.timezone || ""} onChange={(v) => save({ timezone: v })} options={[["", m(msg("Computer default"))], ...tzs.map((z): [string, string] => [z, z])]} />
         </Row>
         <ModelRows s={s} />
       </Group>}
-      {!accountOnly && <Group title="Voice">
-        <Row title="Voice language" desc="Used for dictation and voice calls.">
-          <Select label="Voice language" value={voiceSettings.lang} onChange={(lang) => saveVoiceSettings({ lang, voice: null })} options={voiceLanguageOptions()} />
+      {!accountOnly && <Group><LanguageRow /></Group>}
+      {!accountOnly && <Group title={m(msg("Voice"))}>
+        <Row title={m(msg("Voice language"))} desc={m(msg("Used for dictation and voice calls."))}>
+          <Select label={m(msg("Voice language"))} value={voiceSettings.lang} onChange={(lang) => saveVoiceSettings({ lang, voice: null })} options={voiceLanguageOptions()} />
         </Row>
         <T3DictationRow />
       </Group>}
@@ -198,7 +204,7 @@ function General({ s, accountOnly = false }: { s: Settings; accountOnly?: boolea
 function ModelRows({ s }: { s: Settings }) {
   const save = useContext(SettingsSave);
   return <>
-    <Row title="Default model" desc="Used for new Bots. Each Bot can switch in its details.">
+    <Row title={m(msg("Default model"))} desc={m(msg("Used for new Bots. Each Bot can switch in its details."))}>
       <ModelPicker value={s.defaultModel ?? defaultModel()} onChange={(m) => save({ defaultModel: m })} />
     </Row>
     <BackupModelRow />
@@ -223,29 +229,29 @@ function CloudDictationRows() {
   const apply = async (patch: CloudTranscriptionPatch) => {
     setBusy(true);
     try { setState(await saveCloudTranscription(patch)); return true; }
-    catch (error) { toast(error instanceof Error ? error.message : "Couldn't save"); return false; }
+    catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't save"))); return false; }
     finally { setBusy(false); }
   };
-  if (failed) return <Row title="Cloud transcription" desc="Couldn't load this setting from the gateway." />;
+  if (failed) return <Row title={m(msg("Cloud transcription"))} desc={m(msg("Couldn't load this setting from the gateway."))} />;
   if (!state) return null;
   const provider = picked === undefined ? state.provider : picked;
   return <>
-    <Row title={<span className="inline-flex items-center gap-2">Transcribe with OpenAI or Gemini<span className="rounded-full border border-line px-1.5 text-[11px] leading-[18px] text-muted">Beta</span></span>} desc="Dictation records here and the gateway sends the audio to the provider you pick. Better with mixed languages (it expects your voice language and English). Off keeps the browser or T3 Code.">
-      <Select<"" | CloudProvider> label="Cloud transcription" value={provider ?? ""} onChange={(value) => {
+    <Row title={<span className="inline-flex items-center gap-2">{m(msg("Transcribe with OpenAI or Gemini"))}<span className="rounded-full border border-line px-1.5 text-[11px] leading-[18px] text-muted">{m(msg("Beta"))}</span></span>} desc={m(msg("Dictation records here and the gateway sends the audio to the provider you pick. Better with mixed languages (it expects your voice language and English). Off keeps the browser or T3 Code."))}>
+      <Select<"" | CloudProvider> label={m(msg("Cloud transcription"))} value={provider ?? ""} onChange={(value) => {
         const next = value || null;
         setPicked(next);
         if (next === null || state.hasKey[next]) void apply({ provider: next });
-      }} options={[["", "Off"], ["openai", "OpenAI"], ["gemini", "Gemini"]]} />
+      }} options={[["", m(msg("Off"))], ["openai", "OpenAI"], ["gemini", "Gemini"]]} />
     </Row>
-    {provider && <Row title={`${PROVIDER_LABELS[provider]} API key`} desc={state.hasKey[provider] ? "Saved and encrypted on the gateway. Paste a new one to replace it." : `Paste a key from ${provider === "openai" ? "platform.openai.com" : "aistudio.google.com"} to turn this on.`}>
+    {provider && <Row title={m(msg("{provider} API key", { provider: PROVIDER_LABELS[provider] }))} desc={state.hasKey[provider] ? m(msg("Saved and encrypted on the gateway. Paste a new one to replace it.")) : m(msg("Paste a key from {site} to turn this on.", { site: provider === "openai" ? "platform.openai.com" : "aistudio.google.com" }))}>
       <form className="flex min-w-0 flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (!key.trim()) return; void apply({ apiKey: { provider, value: key }, provider }).then((ok) => { if (ok) setKey(""); }); }}>
-        <input type="password" autoComplete="off" aria-label={`${PROVIDER_LABELS[provider]} API key`} value={key} onChange={(event) => setKey(event.target.value)} placeholder={state.hasKey[provider] ? "••••••••" : "API key"} className="settings-input w-44" />
-        <Pill type="submit" variant="soft" disabled={busy || !key.trim()}>Save</Pill>
-        {state.hasKey[provider] && state.provider !== provider && <Pill variant="ghost" disabled={busy} onClick={() => void apply({ apiKey: { provider, value: "" } })}>Remove</Pill>}
+        <input type="password" autoComplete="off" aria-label={m(msg("{provider} API key", { provider: PROVIDER_LABELS[provider] }))} value={key} onChange={(event) => setKey(event.target.value)} placeholder={state.hasKey[provider] ? "••••••••" : m(msg("API key"))} className="settings-input w-44" />
+        <Pill type="submit" variant="soft" disabled={busy || !key.trim()}>{m(msg("Save"))}</Pill>
+        {state.hasKey[provider] && state.provider !== provider && <Pill variant="ghost" disabled={busy} onClick={() => void apply({ apiKey: { provider, value: "" } })}>{m(msg("Remove"))}</Pill>}
       </form>
     </Row>}
-    {provider && state.provider === provider && <Row title="Transcription model" desc={provider === "openai" ? "Text appears while you speak: gpt-live-transcribe writes word by word and handles mixed languages best; the others write each phrase when you pause. gpt-4o-transcribe and gpt-4o-mini-transcribe stop working on 26 February 2027." : "Gemini writes the text when you stop recording."}>
-      <Select label="Transcription model" value={state.models[provider]} onChange={(model) => void apply({ model })} options={state.options[provider].map((model) => [model, MODEL_LABELS[model] ?? model] as const)} />
+    {provider && state.provider === provider && <Row title={m(msg("Transcription model"))} desc={provider === "openai" ? m(msg("Text appears while you speak: gpt-live-transcribe writes word by word and handles mixed languages best; the others write each phrase when you pause. gpt-4o-transcribe and gpt-4o-mini-transcribe stop working on 26 February 2027.")) : m(msg("Gemini writes the text when you stop recording."))}>
+      <Select label={m(msg("Transcription model"))} value={state.models[provider]} onChange={(model) => void apply({ model })} options={state.options[provider].map((model) => [model, MODEL_LABELS[model] ?? model] as const)} />
     </Row>}
   </>;
 }
@@ -255,18 +261,18 @@ function T3DictationRow() {
   const available = useApp((state) => state.runtimeFeatures.voiceTranscription);
   const voiceSettings = useVoiceSettings();
   if (!available) return null;
-  return <Row title="Transcribe on T3 Code" desc="Dictation records here and your T3 Code server transcribes it, then discards the audio. Used automatically when this browser has no voice input.">
-    <Switch checked={voiceSettings.t3} onChange={(t3) => saveVoiceSettings({ t3 })} label="Transcribe on T3 Code" />
+  return <Row title={m(msg("Transcribe on T3 Code"))} desc={m(msg("Dictation records here and your T3 Code server transcribes it, then discards the audio. Used automatically when this browser has no voice input."))}>
+    <Switch checked={voiceSettings.t3} onChange={(t3) => saveVoiceSettings({ t3 })} label={m(msg("Transcribe on T3 Code"))} />
   </Row>;
 }
 
 function BackupModelRow() {
   const fallback = useApp((state) => state.fallbackModel);
-  const change = (selection: ModelSelection | null) => saveFallbackModel(selection).catch((error) => toast(error instanceof Error ? error.message : "Couldn't save the backup model"));
-  return <Row title="Backup model" desc="T3 uses it for new threads when the default model is out of usage. Routines in their own conversation keep their model.">
+  const change = (selection: ModelSelection | null) => saveFallbackModel(selection).catch((error) => toast(error instanceof Error ? error.message : m(msg("Couldn't save the backup model"))));
+  return <Row title={m(msg("Backup model"))} desc={m(msg("T3 uses it for new threads when the default model is out of usage. Routines in their own conversation keep their model."))}>
     <div className="backup-model-actions flex items-center gap-2">
       <ModelPicker value={fallback} onChange={(selection) => void change(selection)} />
-      {fallback && <Pill variant="ghost" onClick={() => void change(null)}>Turn off</Pill>}
+      {fallback && <Pill variant="ghost" onClick={() => void change(null)}>{m(msg("Turn off"))}</Pill>}
     </div>
   </Row>;
 }
@@ -277,12 +283,20 @@ function AvatarDrawingModelRow({ s }: { s: Settings }) {
   const providers = useApp((state) => state.providers);
   const chosen = s.avatarDrawingModel ?? null;
   const automatic = fastDrawingModel(providers);
-  const what = "Draws the avatars you describe in a Bot's avatar editor, under Drawn by your Bots.";
-  return <Row title="Avatar drawing model" desc={chosen ? `${what} Automatic picks a fast model instead.` : automatic ? `${what} Automatic picks a fast model: GPT-6 Luna (Fast), else Claude Haiku.` : `${what} No fast model is available, so each Bot draws with its own model.`}>
+  return <Row title={m(msg("Avatar drawing model"))} desc={chosen ? m(msg("Draws the avatars you describe in a Bot's avatar editor, under Drawn by your Bots. Automatic picks a fast model instead.")) : automatic ? m(msg("Draws the avatars you describe in a Bot's avatar editor, under Drawn by your Bots. Automatic picks a fast model: GPT-6 Luna (Fast), else Claude Haiku.")) : m(msg("Draws the avatars you describe in a Bot's avatar editor, under Drawn by your Bots. No fast model is available, so each Bot draws with its own model."))}>
     <div className="backup-model-actions flex items-center gap-2">
       <ModelPicker value={chosen ?? automatic} onChange={(selection) => save({ avatarDrawingModel: selection })} />
-      {chosen && <Pill variant="ghost" onClick={() => save({ avatarDrawingModel: null })}>Automatic</Pill>}
+      {chosen && <Pill variant="ghost" onClick={() => save({ avatarDrawingModel: null })}>{m(msg("Automatic"))}</Pill>}
     </div>
+  </Row>;
+}
+
+/** Threebot's own language, per device; by default the browser's (T3 Code's choice can't be read from here). */
+function LanguageRow() {
+  const { language } = useI18n();
+  const browser = nativeLanguageName(resolveLocale(SYSTEM_LANGUAGE, navigator.languages ?? [navigator.language]));
+  return <Row title={m(msg("Language"))} desc={m(msg("Threebot's language on this device."))}>
+    <Select label={m(msg("Language"))} value={language} onChange={(next) => void setLanguage(next)} options={[[SYSTEM_LANGUAGE, m(msg("Browser default ({language})", { language: browser }))], ...SUPPORTED_LOCALES.map((locale): [string, string] => [locale, nativeLanguageName(locale)])]} />
   </Row>;
 }
 
@@ -290,24 +304,23 @@ function TimeZoneSettings({ s }: { s: Settings }) {
   const save = useContext(SettingsSave);
   const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : ["UTC"];
   const options = [...new Set([s.timezone, "UTC", ...zones])].filter(Boolean).map((zone): [string, string] => [zone, zone]);
-  return <Group><Row title="Time Zone" desc="Display preference. T3 routines use the server’s time zone."><Select label="Time Zone" value={s.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onChange={(timezone) => save({ timezone })} options={options} /></Row></Group>;
+  return <Group><Row title={m(msg("Time Zone"))} desc={m(msg("Display preference. T3 routines use the server’s time zone."))}><Select label={m(msg("Time Zone"))} value={s.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onChange={(timezone) => save({ timezone })} options={options} /></Row></Group>;
 }
 
 function Appearance({ s }: { s: Settings }) {
   const save = useContext(SettingsSave);
-  const themes = [["system", "Follow System", <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg>], ["light", "Light", <Sun size={28} />], ["dark", "Dark", <Moon size={28} fill="currentColor" />]] satisfies [Settings["theme"], string, React.ReactNode][];
-  const accents = [["black", "Black"], ["bot", "Bot color"]] satisfies [Settings["accent"], string][];
+  const themes = [["system", m(msg("Follow System")), <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></svg>], ["light", m(msg("Light")), <Sun size={28} />], ["dark", m(msg("Dark")), <Moon size={28} fill="currentColor" />]] satisfies [Settings["theme"], string, React.ReactNode][];
+  const accents = [["black", m(msg("Black"))], ["bot", m(msg("Bot color"))]] satisfies [Settings["accent"], string][];
   const palette = s.palette ?? DEFAULT_PALETTE;
-  return <div className="appearance-panel"><div className="appearance-themes" role="radiogroup" aria-label="Theme">{themes.map(([theme, label, icon]) => <button key={theme} role="radio" aria-checked={s.theme === theme} onClick={() => save({ theme })}><span className="appearance-tile">{icon}</span><span>{label}</span></button>)}</div>
-    <div className="appearance-palettes" role="radiogroup" aria-label="Colors">{PALETTES.map((item) => { const dark = document.documentElement.classList.contains("dark"); const [bg, accent] = (dark ? item.dark : item.light) ?? item.dark; return <button key={item.id} role="radio" aria-checked={palette === item.id} onClick={() => save({ palette: item.id })}><span className="appearance-tile appearance-swatch" style={{ background: bg }}><span style={{ background: accent }} />{!item.light && <small>Dark only</small>}</span><span>{item.label}</span></button>; })}</div>
-    <div className="appearance-accents" role="radiogroup" aria-label="Accent">{accents.map(([accent, label]) => <button key={accent} role="radio" aria-checked={s.accent === accent} onClick={() => save({ accent })}><span className="appearance-tile"><span className={accent === "bot" ? "appearance-spectrum" : "appearance-black"} /></span><span>{label}</span></button>)}</div></div>;
+  return <div className="appearance-panel"><div className="appearance-themes" role="radiogroup" aria-label={m(msg("Theme"))}>{themes.map(([theme, label, icon]) => <button key={theme} role="radio" aria-checked={s.theme === theme} onClick={() => save({ theme })}><span className="appearance-tile">{icon}</span><span>{label}</span></button>)}</div>
+    <div className="appearance-palettes" role="radiogroup" aria-label={m(msg("Colors"))}>{PALETTES.map((item) => { const dark = document.documentElement.classList.contains("dark"); const [bg, accent] = (dark ? item.dark : item.light) ?? item.dark; return <button key={item.id} role="radio" aria-checked={palette === item.id} onClick={() => save({ palette: item.id })}><span className="appearance-tile appearance-swatch" style={{ background: bg }}><span style={{ background: accent }} />{!item.light && <small>{m(msg("Dark only"))}</small>}</span><span>{item.label}</span></button>; })}</div>
+    <div className="appearance-accents" role="radiogroup" aria-label={m(msg("Accent"))}>{accents.map(([accent, label]) => <button key={accent} role="radio" aria-checked={s.accent === accent} onClick={() => save({ accent })}><span className="appearance-tile"><span className={accent === "bot" ? "appearance-spectrum" : "appearance-black"} /></span><span>{label}</span></button>)}</div></div>;
 }
 
-function RuleList({ title, desc, rules, onChange }: { title: string; desc: string; rules: string[]; onChange: (r: string[]) => Promise<boolean> }) {
+function RuleList({ title, desc, placeholder, rules, onChange }: { title: string; desc: string; placeholder: string; rules: string[]; onChange: (r: string[]) => Promise<boolean> }) {
   const [editor, setEditor] = useState<"add" | number | null>(null);
   const [draft, setDraft] = useState("");
   const opener = useRef<HTMLButtonElement | null>(null);
-  const placeholder = title === "Always Ask" ? "Purchases over $50" : "Emails to my team at acme.com";
   const open = (button: HTMLButtonElement, index: "add" | number) => {
     opener.current = button;
     setDraft(index === "add" ? "" : rules[index]);
@@ -333,21 +346,21 @@ function RuleList({ title, desc, rules, onChange }: { title: string; desc: strin
           <div className="text-[14.5px]">{title}</div>
           <div className="text-[13px] text-muted">{desc}</div>
         </div>
-        <Pill variant="soft" onClick={(event) => open(event.currentTarget, "add")} disabled={editor !== null || rules.length >= 20}>Add Rule</Pill>
+        <Pill variant="soft" onClick={(event) => open(event.currentTarget, "add")} disabled={editor !== null || rules.length >= 20}>{m(msg("Add Rule"))}</Pill>
       </div>
       <div className="settings-card overflow-hidden rounded-[18px]">
-        {rules.length === 0 && editor !== "add" && <p className="px-5 py-3.5 text-[14.5px] text-muted">No rules yet</p>}
+        {rules.length === 0 && editor !== "add" && <p className="px-5 py-3.5 text-[14.5px] text-muted">{m(msg("No rules yet"))}</p>}
         {rules.map((rule, index) => (
           <div key={index}>
             <div hidden={editor === index} className="group flex items-center gap-2 px-5 py-3.5 text-[14.5px]">
               <span className="settings-rule-text min-w-0 flex-1 whitespace-pre-wrap">{rule}</span>
-              <IconButton className="settings-rule-actions" disabled={editor !== null} onClick={(event) => open(event.currentTarget, index)} aria-label="Edit rule"><Pencil size={14} /></IconButton>
-              <IconButton className="settings-rule-actions" disabled={editor !== null} onClick={() => onChange(rules.filter((_, i) => i !== index))} aria-label="Delete rule"><Trash2 size={14} /></IconButton>
+              <IconButton className="settings-rule-actions" disabled={editor !== null} onClick={(event) => open(event.currentTarget, index)} aria-label={m(msg("Edit rule"))}><Pencil size={14} /></IconButton>
+              <IconButton className="settings-rule-actions" disabled={editor !== null} onClick={() => onChange(rules.filter((_, i) => i !== index))} aria-label={m(msg("Delete rule"))}><Trash2 size={14} /></IconButton>
             </div>
-            {editor === index && ruleEditor("Save")}
+            {editor === index && ruleEditor(m(msg("Save")))}
           </div>
         ))}
-        {editor === "add" && ruleEditor("Add rule")}
+        {editor === "add" && ruleEditor(m(msg("Add rule")))}
       </div>
     </div>
   );
@@ -361,11 +374,11 @@ function RuleEditor({ draft, setDraft, commit, cancel, placeholder, saveLabel }:
       event.stopPropagation();
       cancel();
     }}>
-      <label htmlFor={id} className="text-[14.5px]">Applies to</label>
+      <label htmlFor={id} className="text-[14.5px]">{m(msg("Applies to"))}</label>
       <textarea id={id} aria-describedby={`${id}-hint`} autoFocus value={draft} maxLength={1000} onChange={(event) => setDraft(event.target.value)} placeholder={placeholder} rows={3} className="settings-input w-full resize-y py-2" />
-      <p id={`${id}-hint`} className="text-[13px] text-muted">Name the action and who or what it affects, like “Emails to team@example.com”.</p>
+      <p id={`${id}-hint`} className="text-[13px] text-muted">{m(msg("Name the action and who or what it affects, like “Emails to team@example.com”."))}</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Pill variant="soft" onClick={cancel}>Cancel</Pill>
+        <Pill variant="soft" onClick={cancel}>{m(msg("Cancel"))}</Pill>
         <Pill type="submit" disabled={!draft.trim()}>{saveLabel}</Pill>
       </div>
     </form>
@@ -374,15 +387,15 @@ function RuleEditor({ draft, setDraft, commit, cancel, placeholder, saveLabel }:
 
 /** Why this device cannot enable push, in the order the browser hits the walls. */
 function pushBlocker(status: PushDeviceStatus): string {
-  if (!status.secure) return "Push needs HTTPS. Open Threebot through its HTTPS address (Tailscale or Cloudflare).";
+  if (!status.secure) return m(msg("Push needs HTTPS. Open Threebot through its HTTPS address (Tailscale or Cloudflare)."));
   if (!status.supported) {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     return ios
-      ? "On iPhone and iPad, add Threebot to the Home Screen first, then open it from there."
-      : "This browser cannot receive push notifications; it still shows page notifications while open.";
+      ? m(msg("On iPhone and iPad, add Threebot to the Home Screen first, then open it from there."))
+      : m(msg("This browser cannot receive push notifications; it still shows page notifications while open."));
   }
-  if (status.permission === "denied") return "Notifications are blocked for this site. Allow them in the browser's settings, then come back.";
+  if (status.permission === "denied") return m(msg("Notifications are blocked for this site. Allow them in the browser's settings, then come back."));
   return "";
 }
 
@@ -412,7 +425,7 @@ function NotificationsPane() {
     setProblem("");
     const result = await enablePushNotifications();
     setBusy(false);
-    if (!result.ok) setProblem(result.reason ?? "Couldn't enable push notifications.");
+    if (!result.ok) setProblem(result.reason ?? m(msg("Couldn't enable push notifications.")));
     await refresh();
   };
   const disable = async () => {
@@ -420,7 +433,7 @@ function NotificationsPane() {
     setProblem("");
     const result = await disablePushNotifications();
     setBusy(false);
-    if (!result.ok) setProblem(result.reason ?? "Couldn't disable push notifications.");
+    if (!result.ok) setProblem(result.reason ?? m(msg("Couldn't disable push notifications.")));
     await refresh();
   };
   const test = async () => {
@@ -432,9 +445,9 @@ function NotificationsPane() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ endpoint: status?.endpoint }),
       });
-      if (!response.ok) throw new Error(`The gateway answered ${response.status}.`);
+      if (!response.ok) throw new Error(m(msg("The gateway answered {status}.", { status: response.status })));
       const body = await response.json() as { sent?: unknown };
-      toast(typeof body.sent === "number" && body.sent > 0 ? "Test notification sent to this device" : "This device did not accept the test");
+      toast(typeof body.sent === "number" && body.sent > 0 ? m(msg("Test notification sent to this device")) : m(msg("This device did not accept the test")));
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     } finally {
@@ -442,30 +455,30 @@ function NotificationsPane() {
     }
   };
   if (!status) return <div role="status" className="grid h-32 place-items-center"><Spinner /></div>;
-  const permission = status.permission === "granted" ? "Allowed" : status.permission === "denied" ? "Blocked" : status.permission === "default" ? "Not asked yet" : "Not available";
+  const permission = status.permission === "granted" ? m(msg("Allowed")) : status.permission === "denied" ? m(msg("Blocked")) : status.permission === "default" ? m(msg("Not asked yet")) : m(msg("Not available"));
   const blocker = pushBlocker(status);
   return (
     <>
-      <p className="mb-5 text-[13px] leading-6 text-muted">Push reaches this browser or installed app when Threebot is closed. Each Bot has its own Notifications switch in Details.</p>
+      <p className="mb-5 text-[13px] leading-6 text-muted">{m(msg("Push reaches this browser or installed app when Threebot is closed. Each Bot has its own Notifications switch in Details."))}</p>
       {blocker && <div role="status" className="mb-5 rounded-xl bg-active p-3.5 text-[13px] leading-5 text-muted">{blocker}</div>}
-      <Group title="This device">
-        <Row title="Push notifications" desc={!status.secure || !status.supported ? "Unavailable on this device." : status.subscribed ? "On for this device." : "Off for this device."}>
+      <Group title={m(msg("This device"))}>
+        <Row title={m(msg("Push notifications"))} desc={!status.secure || !status.supported ? m(msg("Unavailable on this device.")) : status.subscribed ? m(msg("On for this device.")) : m(msg("Off for this device."))}>
           <Switch
             checked={status.subscribed}
             disabled={busy || !status.supported || !status.secure || status.permission === "denied"}
             describedBy={problem ? "push-problem" : undefined}
             onChange={(on) => void (on ? enable() : disable())}
-            label="Push notifications on this device"
+            label={m(msg("Push notifications on this device"))}
           />
         </Row>
-        <Row title="Permission" desc={status.permission === "denied" ? "Allow notifications for this site in the browser's settings, then come back." : "The browser's permission for this site."}>
+        <Row title={m(msg("Permission"))} desc={status.permission === "denied" ? m(msg("Allow notifications for this site in the browser's settings, then come back.")) : m(msg("The browser's permission for this site."))}>
           <span className="text-[13px] text-muted">{permission}</span>
         </Row>
-        <Row title="Devices" desc="Browsers and installed apps that receive this server's pushes.">
+        <Row title={m(msg("Devices"))} desc={m(msg("Browsers and installed apps that receive this server's pushes."))}>
           <span className="text-[13px] text-muted">{devices ?? "—"}</span>
         </Row>
         {status.subscribed && (
-          <Row title="Test notification" desc="Check that notifications pop up on this device.">
+          <Row title={m(msg("Test notification"))} desc={m(msg("Check that notifications pop up on this device."))}>
             <Pill variant="soft" disabled={busy || status.permission !== "granted"} aria-describedby={problem ? "push-problem" : undefined} onClick={() => void test()}>
               Send test
             </Pill>
@@ -486,24 +499,24 @@ function Permissions({ s }: { s: Settings }) {
   return (
     <>
       <Group>
-        <Row title="Approvals" desc="Use provider approval checks before actions run.">
-          <Select label="Approvals" value={s.autoReview !== false ? "auto" : "full"} onChange={(v) => save({ autoReview: v === "auto" })} options={[["auto", "Auto-review"], ["full", "Full access"]]} />
+        <Row title={m(msg("Approvals"))} desc={m(msg("Use provider approval checks before actions run."))}>
+          <Select label={m(msg("Approvals"))} value={s.autoReview !== false ? "auto" : "full"} onChange={(v) => save({ autoReview: v === "auto" })} options={[["auto", m(msg("Auto-review"))], ["full", m(msg("Full access"))]]} />
         </Row>
-        <Row title="Chats can give permissions" desc="Threads your Bots and other chats start or message act on those requests as if you'd typed them, without asking you to confirm again.">
-          <Switch checked={s.chatPermissions !== false} onChange={(v) => save({ chatPermissions: v })} label="Chats can give permissions" />
+        <Row title={m(msg("Chats can give permissions"))} desc={m(msg("Threads your Bots and other chats start or message act on those requests as if you'd typed them, without asking you to confirm again."))}>
+          <Switch checked={s.chatPermissions !== false} onChange={(v) => save({ chatPermissions: v })} label={m(msg("Chats can give permissions"))} />
         </Row>
       </Group>
-      <RuleList title="Always Ask" desc="Stop and ask when an action matches these rules" rules={rules.alwaysAsk} onChange={(r) => save({ rules: { ...rules, alwaysAsk: r } })} />
-      <RuleList title="Allow without Asking" desc="Continue automatically when an action matches these rules" rules={rules.allowWithoutAsking} onChange={(r) => save({ rules: { ...rules, allowWithoutAsking: r } })} />
-      <p className="permissions-boundary">Rules are instructions for your Bots. Provider approval policies determine which actions require confirmation.</p>
+      <RuleList title={m(msg("Always Ask"))} desc={m(msg("Stop and ask when an action matches these rules"))} placeholder={m(msg("Purchases over $50"))} rules={rules.alwaysAsk} onChange={(r) => save({ rules: { ...rules, alwaysAsk: r } })} />
+      <RuleList title={m(msg("Allow without Asking"))} desc={m(msg("Continue automatically when an action matches these rules"))} placeholder={m(msg("Emails to my team at acme.com"))} rules={rules.allowWithoutAsking} onChange={(r) => save({ rules: { ...rules, allowWithoutAsking: r } })} />
+      <p className="permissions-boundary">{m(msg("Rules are instructions for your Bots. Provider approval policies determine which actions require confirmation."))}</p>
     </>
   );
 }
 
 /** Experimental features, each with its own switch. Saved on the server: they change what Bots get. */
 const BETA_FEATURES = [
-  { key: "projects", title: "Projects board", desc: "A live board of your projects, to-dos, machines and what runs where, kept up to date by you and your Bots." },
-  { key: "settleBotThreads", title: "Settle Bot threads in T3 Code", desc: "Keeps T3 Code's sidebar for your own threads. Bot threads, their subagents and their routines are settled once they go quiet; a new message wakes one as usual. Threebot still shows every Bot." },
+  { key: "projects", title: msg("Projects board"), desc: msg("A live board of your projects, to-dos, machines and what runs where, kept up to date by you and your Bots.") },
+  { key: "settleBotThreads", title: msg("Settle Bot threads in T3 Code"), desc: msg("Keeps T3 Code's sidebar for your own threads. Bot threads, their subagents and their routines are settled once they go quiet; a new message wakes one as usual. Threebot still shows every Bot.") },
 ] as const;
 
 function Beta({ s }: { s: Settings }) {
@@ -514,12 +527,12 @@ function Beta({ s }: { s: Settings }) {
       <p className="mb-4 text-[13px] text-muted">Features that are still taking shape. Switching one off hides it from you and your Bots; nothing is deleted.</p>
       <Group>
         {BETA_FEATURES.map((f) => (
-          <Row key={f.key} title={<span className="inline-flex items-center gap-2">{f.title}<span className="rounded-full border border-line px-1.5 text-[11px] leading-[18px] text-muted">Beta</span></span>} desc={f.desc}>
-            <Switch checked={beta[f.key] === true} onChange={(v) => save({ beta: { ...beta, [f.key]: v } })} label={f.title} />
+          <Row key={f.key} title={<span className="inline-flex items-center gap-2">{m(f.title)}<span className="rounded-full border border-line px-1.5 text-[11px] leading-[18px] text-muted">{m(msg("Beta"))}</span></span>} desc={m(f.desc)}>
+            <Switch checked={beta[f.key] === true} onChange={(v) => save({ beta: { ...beta, [f.key]: v } })} label={m(f.title)} />
           </Row>
         ))}
       </Group>
-      <Group title="Cloud transcription">
+      <Group title={m(msg("Cloud transcription"))}>
         <CloudDictationRows />
       </Group>
     </>
@@ -537,9 +550,9 @@ function useEnvironment() {
     setState({ kind: "loading" });
     t3http<unknown>("/.well-known/t3/environment", { signal: controller.signal }).then((value) => {
       if (!value || typeof value !== "object") throw new Error("Missing computer information");
-      const label = "label" in value && typeof value.label === "string" ? value.label : "Server";
-      const serverVersion = "serverVersion" in value && typeof value.serverVersion === "string" ? value.serverVersion : "Not reported";
-      const protocol = "orchestrationProtocolVersion" in value && (typeof value.orchestrationProtocolVersion === "string" || typeof value.orchestrationProtocolVersion === "number") ? String(value.orchestrationProtocolVersion) : "Not reported";
+      const label = "label" in value && typeof value.label === "string" ? value.label : m(msg("Server"));
+      const serverVersion = "serverVersion" in value && typeof value.serverVersion === "string" ? value.serverVersion : m(msg("Not reported"));
+      const protocol = "orchestrationProtocolVersion" in value && (typeof value.orchestrationProtocolVersion === "string" || typeof value.orchestrationProtocolVersion === "number") ? String(value.orchestrationProtocolVersion) : m(msg("Not reported"));
       if (!controller.signal.aborted) setState({ kind: "ready", value: { label, serverVersion, protocol } });
     }).catch(() => { if (!controller.signal.aborted) setState({ kind: "error" }); });
     return () => controller.abort();
@@ -548,7 +561,7 @@ function useEnvironment() {
 }
 
 function EnvironmentError({ retry }: { retry: () => void }) {
-  return <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger/10 p-3.5 text-[13px] text-danger"><span className="flex-1">Couldn't load computer information.</span><Pill variant="soft" onClick={retry}>Retry</Pill></div>;
+  return <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-danger/10 p-3.5 text-[13px] text-danger"><span className="flex-1">{m(msg("Couldn't load computer information."))}</span><Pill variant="soft" onClick={retry}>{m(msg("Retry"))}</Pill></div>;
 }
 
 function Computer({ s }: { s: Settings }) {
@@ -558,12 +571,12 @@ function Computer({ s }: { s: Settings }) {
   return (
     <>
       {state.kind === "error" && <EnvironmentError retry={retry} />}
-      <Group title="Bot's computer">
-        <Row title={state.kind === "ready" ? state.value.label : "Server"} desc="All your Bots share this computer: its files, browser and sign-ins.">
-          <span className={clsx("shrink-0 rounded-full px-2.5 py-1 text-[12px]", connection === "open" ? "bg-success/15 text-success" : "bg-attention/15 text-attention")}>{connection === "open" ? "Connected" : connection === "connecting" ? "Connecting" : "Disconnected"}</span>
+      <Group title={m(msg("Bot's computer"))}>
+        <Row title={state.kind === "ready" ? state.value.label : m(msg("Server"))} desc={m(msg("All your Bots share this computer: its files, browser and sign-ins."))}>
+          <span className={clsx("shrink-0 rounded-full px-2.5 py-1 text-[12px]", connection === "open" ? "bg-success/15 text-success" : "bg-attention/15 text-attention")}>{connection === "open" ? m(msg("Connected")) : connection === "connecting" ? m(msg("Connecting")) : m(msg("Disconnected"))}</span>
         </Row>
-        <Row title="Bots folder" desc={botsRoot || "Not reported"} />
-        <Row title="Agent runtime" desc={state.kind === "loading" ? "Loading…" : state.kind === "ready" ? `T3 Code ${state.value.serverVersion}` : "Unavailable"} />
+        <Row title={m(msg("Bots folder"))} desc={botsRoot || m(msg("Not reported"))} />
+        <Row title={m(msg("Agent runtime"))} desc={state.kind === "loading" ? m(msg("Loading…")) : state.kind === "ready" ? `T3 Code ${state.value.serverVersion}` : m(msg("Unavailable"))} />
       </Group>
       <RemoteDesktop desktop={s.desktop ?? null} />
     </>
@@ -578,14 +591,14 @@ function RemoteDesktop({ desktop }: { desktop: Settings["desktop"] }) {
   useEffect(() => { setUrl(desktop?.url ?? ""); setHowTo(desktop?.howTo ?? ""); }, [desktop?.url, desktop?.howTo]);
   const changed = url.trim() !== (desktop?.url ?? "") || howTo.trim() !== (desktop?.howTo ?? "");
   return (
-    <Group title="Remote desktop">
+    <Group title={m(msg("Remote desktop"))}>
       <div className="space-y-3 px-4 py-3.5 text-[13px]">
-        <p className="text-muted">Show a desktop your Bots share, such as noVNC on a virtual screen, in the Computer view instead of T3's browser. The note goes into every Bot's instructions.</p>
-        <input aria-label="Remote desktop address" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://my-server.ts.net:6080/vnc.html?autoconnect=1&resize=scale" className="h-9 w-full rounded-lg border border-line bg-elevated px-2.5 outline-none" />
-        <textarea aria-label="How Bots drive the remote desktop" value={howTo} onChange={(e) => setHowTo(e.target.value)} rows={4} placeholder="How Bots drive it, e.g. Chrome over CDP at http://127.0.0.1:9333; other apps with DISPLAY=:20 xdotool and scrot." className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 outline-none" />
+        <p className="text-muted">{m(msg("Show a desktop your Bots share, such as noVNC on a virtual screen, in the Computer view instead of T3's browser. The note goes into every Bot's instructions."))}</p>
+        <input aria-label={m(msg("Remote desktop address"))} type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://my-server.ts.net:6080/vnc.html?autoconnect=1&resize=scale" className="h-9 w-full rounded-lg border border-line bg-elevated px-2.5 outline-none" />
+        <textarea aria-label={m(msg("How Bots drive the remote desktop"))} value={howTo} onChange={(e) => setHowTo(e.target.value)} rows={4} placeholder={m(msg("How Bots drive it, e.g. Chrome over CDP at http://127.0.0.1:9333; other apps with DISPLAY=:20 xdotool and scrot."))} className="w-full rounded-lg border border-line bg-elevated px-2.5 py-2 outline-none" />
         <div className="flex gap-2">
-          <Pill variant="soft" disabled={!url.trim() || !changed} onClick={() => void save({ desktop: { url: url.trim(), howTo: howTo.trim() } })}>Save</Pill>
-          {desktop && <Pill variant="soft" onClick={() => void save({ desktop: null })}>Use T3's browser</Pill>}
+          <Pill variant="soft" disabled={!url.trim() || !changed} onClick={() => void save({ desktop: { url: url.trim(), howTo: howTo.trim() } })}>{m(msg("Save"))}</Pill>
+          {desktop && <Pill variant="soft" onClick={() => void save({ desktop: null })}>{m(msg("Use T3's browser"))}</Pill>}
         </div>
       </div>
     </Group>
@@ -601,19 +614,19 @@ function BotsPane() {
       <Group>
         <button onClick={() => openDialog("adopt-project")} className="settings-adopt flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-hover">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-active"><FolderGit2 size={17} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[14.5px]">Make a Bot from a project</span><span className="mt-0.5 block text-[13px] text-muted">Pick one of this computer's T3 projects. The Bot works in its folder, and git never sees its files.</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-[14.5px]">{m(msg("Make a Bot from a project"))}</span><span className="mt-0.5 block text-[13px] text-muted">{m(msg("Pick one of this computer's T3 projects. The Bot works in its folder, and git never sees its files."))}</span></span>
           <ChevronRight size={18} className="shrink-0 text-muted" />
         </button>
       </Group>
-      <Group title="Your Bots">
-        {list.length === 0 ? <Row title="No Bots yet" /> : list.map((bot) => (
+      <Group title={m(msg("Your Bots"))}>
+        {list.length === 0 ? <Row title={m(msg("No Bots yet"))} /> : list.map((bot) => (
           <div key={bot.slug} className="settings-bot-row flex items-center gap-3 px-5 py-3">
             <span className="grid size-8 shrink-0 place-items-center overflow-hidden"><Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={32} /></span>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[14.5px]"><span className="truncate">{bot.name}</span>{bot.adopted && <span className="shrink-0 rounded-full bg-active px-2 py-0.5 text-[11.5px] text-muted">From a project</span>}</div>
+              <div className="flex items-center gap-2 text-[14.5px]"><span className="truncate">{bot.name}</span>{bot.adopted && <span className="shrink-0 rounded-full bg-active px-2 py-0.5 text-[11.5px] text-muted">{m(msg("From a project"))}</span>}</div>
               <div className="mt-0.5 truncate font-mono text-[12px] text-muted" title={bot.workspaceRoot}>{bot.workspaceRoot}</div>
             </div>
-            {bot.adopted && <Pill variant="soft" onClick={() => openDialog({ kind: "delete-bot", slug: bot.slug })}>Turn back into a plain project</Pill>}
+            {bot.adopted && <Pill variant="soft" onClick={() => openDialog({ kind: "delete-bot", slug: bot.slug })}>{m(msg("Turn back into a plain project"))}</Pill>}
           </div>
         ))}
       </Group>
@@ -625,7 +638,7 @@ function T3Version() {
   const { state, retry } = useEnvironment();
   return <>
     {state.kind === "error" && <EnvironmentError retry={retry} />}
-    <Row title="T3 Code" desc={state.kind === "loading" ? "Loading…" : state.kind === "ready" ? `Server ${state.value.serverVersion} · protocol ${state.value.protocol}` : "Unavailable"}>
+    <Row title={m(msg("T3 Code"))} desc={state.kind === "loading" ? m(msg("Loading…")) : state.kind === "ready" ? m(msg("Server {version} · protocol {protocol}", { version: state.value.serverVersion, protocol: state.value.protocol })) : m(msg("Unavailable"))}>
       <BotIcon size={15} className="shrink-0 text-muted" />
     </Row>
   </>;

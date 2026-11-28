@@ -28,6 +28,7 @@ import { MOBILE_LAYOUT_QUERY } from "./lib/layout";
 import { navigationFor, navigationUrl, readNavigation, restoreNavigation } from "./lib/navigation";
 import { runBackGuard } from "./lib/backGuard";
 import "./home-avatar.css";
+import { useI18n } from "./i18n/runtime";
 import { DEFAULT_PALETTE, isDarkMode } from "./lib/themes";
 
 function useTheme() {
@@ -71,6 +72,8 @@ function useShortcuts() {
 }
 
 export default function App() {
+  // A language switch re-renders the whole tree in place, so drafts and open dialogs survive it.
+  useI18n();
   const auth = useApp((s) => s.auth);
   const announcement = useApp((s) => s.announcement);
   const picture = useApp(s => s.selected ? s.bots[s.selected]?.avatarImage : null);

@@ -5,12 +5,14 @@ import App from "./App";
 import "./threebot.css";
 import { ensurePushSubscription, startPushPresence } from "./lib/push";
 import { useApp, watchedView } from "./store";
+import { startI18n } from "./i18n/runtime";
 
-createRoot(document.getElementById("root")!).render(
+// The saved language's catalog loads first so the first paint is already in that language.
+void startI18n().finally(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
-);
+));
 
 if ("serviceWorker" in navigator && window.isSecureContext && !import.meta.env.DEV) {
   let controller = navigator.serviceWorker.controller;

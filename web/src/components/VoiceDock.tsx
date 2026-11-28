@@ -6,6 +6,8 @@ import { recordVoiceCall, sendMessage, toast } from "../store";
 import { browserRecognition, browserSpeak, defaultVoiceLang, readVoiceSettings, saveVoiceSettings, VOICE_SETTINGS_EVENT, VoiceSession, voiceLang, type VoiceObservation, type VoiceSettings, type VoiceState } from "../lib/voiceChat";
 import type { Bot } from "../lib/types";
 import "./VoiceDock.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 const VOICE_ACTIVITY: Partial<Record<VoiceState["phase"], LocalActivity>> = { listening: "voice-listening", sending: "voice-sending", thinking: "voice-thinking", speaking: "voice-speaking" };
 
@@ -28,7 +30,7 @@ export function useVoiceSettings(): VoiceSettings {
   return settings;
 }
 /** "" follows the browser's language. */
-export const voiceLanguageOptions = () => [["", `Browser default (${defaultVoiceLang()})`] as const, ...VOICE_LANGUAGES.map((l) => [l.code, l.label] as const)];
+export const voiceLanguageOptions = () => [["", m(msg("Browser default ({language})", { language: defaultVoiceLang() }))] as const, ...VOICE_LANGUAGES.map((l) => [l.code, l.label] as const)];
 export const VOICE_LANGUAGES = [
   { code: "es-419", label: "Español (Latinoamérica)" },
   { code: "es-ES", label: "Español (España)" },

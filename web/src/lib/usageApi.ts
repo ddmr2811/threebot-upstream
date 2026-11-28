@@ -18,12 +18,11 @@ export function parseProviderUsage(value: unknown): ProviderUsage[] {
   });
 }
 
-/** The native reset wording: the time left, in its largest whole unit. */
-export function resetsIn(iso: string, now = Date.now()) {
+/** How long until a limit resets, in its largest whole unit; null once it is due. */
+export function resetsInParts(iso: string, now = Date.now()) {
   const minutes = Math.ceil((Date.parse(iso) - now) / 60_000);
-  if (minutes <= 0) return "Resets soon";
-  const [count, unit] = minutes >= 2880 ? [Math.round(minutes / 1440), "day"] : minutes >= 90 ? [Math.round(minutes / 60), "hour"] : [minutes, "minute"];
-  return `Resets in ${count} ${unit}${count === 1 ? "" : "s"}`;
+  if (minutes <= 0) return null;
+  return minutes >= 2880 ? { count: Math.round(minutes / 1440), unit: "day" as const } : minutes >= 90 ? { count: Math.round(minutes / 60), unit: "hour" as const } : { count: minutes, unit: "minute" as const };
 }
 
 export const peakUsage = (providers: ProviderUsage[]) => {
@@ -79,7 +78,8 @@ export function groupUsage(rows: readonly UsageRow[], by: "bot" | "source" | "mo
 }
 
 export type UsageLimitRow = { provider: string; kind: string; percent: number; resetsAt: string | null };
-export type UsageLimitCard = { title: string; rows: UsageLimitRow[] };
+/** `provider` is set on a card of one provider's other windows, so the title can be worded around it. */
+export type UsageLimitCard = { title: string; provider: string | null; rows: UsageLimitRow[] };
 
 /** Provider windows as cards: session and weekly together, every other window under its provider. */
 export function limitGroups(providers: readonly ProviderUsage[]): UsageLimitCard[] {
@@ -94,8 +94,8 @@ export function limitGroups(providers: readonly ProviderUsage[]): UsageLimitCard
     else { const rows = others.get(provider.name) ?? []; rows.push(row); others.set(provider.name, rows); }
   }
   const cards: UsageLimitCard[] = [];
-  if (session.length) cards.push({ title: "Session limits", rows: session });
-  if (weekly.length) cards.push({ title: "Weekly limits", rows: weekly });
-  for (const [provider, rows] of others) cards.push({ title: `${provider} limits`, rows });
+  if (session.length) cards.push({ title: "Session limits", provider: null, rows: session });
+  if (weekly.length) cards.push({ title: "Weekly limits", provider: null, rows: weekly });
+  for (const [provider, rows] of others) cards.push({ title: `${provider} limits`, provider, rows });
   return cards;
 }
