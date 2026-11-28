@@ -13,13 +13,16 @@ import { api, signOutTarget } from "../lib/api";
 import { RoomsCompact, RoomsSection } from "./Rooms";
 import { botRole, comparePinnedBots, isPinnedBot } from "../lib/botRoles";
 import type { Bot, ThreadShell } from "../lib/types";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { roleLabel } from "./Avatar";
 
 function preview(bot: Bot, status: BotStatus) {
   const s = useApp.getState();
   const latest = bot.mainThreadId ? s.previews[bot.mainThreadId] : undefined;
-  if (status === "done") return { text: latest?.text ?? "Finished", tone: "muted" as const, icon: <Check size={15} />, at: latest?.at };
-  if (status === "waiting") return { text: `Waiting for you${latest ? `: ${latest.text}` : ""}`, tone: "attention" as const, icon: null, at: latest?.at };
-  if (!latest) return { text: bot.label || "New Bot", tone: "muted" as const, icon: null, at: null };
+  if (status === "done") return { text: latest?.text ?? m(msg("Finished")), tone: "muted" as const, icon: <Check size={15} />, at: latest?.at };
+  if (status === "waiting") return { text: latest ? m(msg("Waiting for you: {text}", { text: latest.text })) : m(msg("Waiting for you")), tone: "attention" as const, icon: null, at: latest?.at };
+  if (!latest) return { text: bot.label || m(msg("New Bot")), tone: "muted" as const, icon: null, at: null };
   const icon = latest.kind === "attachment" ? <Paperclip size={15} /> : latest.kind === "sent" ? <Send size={15} /> : latest.kind === "question" ? <ListChecks size={15} /> : null;
   return { text: latest.text, tone: "muted" as const, icon, at: latest.at };
 }
@@ -104,10 +107,10 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
     };
     setMenu({ x: event.clientX, y: event.clientY, items: [
       // The audit did not establish the Android Rename form or desktop save behavior.
-      { label: "Rename", icon: <Pencil size={14} />, disabled: true },
-      { label: wide ? "Move Up" : "Move up", icon: <ArrowUp size={14} />, disabled: index <= 0, onSelect: () => move(-1) },
-      { label: wide ? "Move Down" : "Move down", icon: <ArrowDown size={14} />, disabled: index < 0 || index === sections.length - 1, onSelect: () => move(1) },
-      { label: "Delete", icon: <Trash2 size={14} />, danger: true, onSelect: () => setDeletingSection(name) },
+      { label: m(msg("Rename")), icon: <Pencil size={14} />, disabled: true },
+      { label: wide ? m(msg("Move Up")) : m(msg("Move up")), icon: <ArrowUp size={14} />, disabled: index <= 0, onSelect: () => move(-1) },
+      { label: wide ? m(msg("Move Down")) : m(msg("Move down")), icon: <ArrowDown size={14} />, disabled: index < 0 || index === sections.length - 1, onSelect: () => move(1) },
+      { label: m(msg("Delete")), icon: <Trash2 size={14} />, danger: true, onSelect: () => setDeletingSection(name) },
     ] });
   };
   const deleteSection = async () => {
@@ -118,7 +121,7 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
       for (const bot of Object.values(bots).filter(bot => bot.section === deletingSection)) await updateBot(bot.slug, { section: null });
       await saveSettings({ sections: (settings?.sections ?? []).filter(name => name !== deletingSection) });
       setDeletingSection(null);
-    } catch (error) { toast(error instanceof Error ? error.message : "Couldn't update the Bot"); }
+    } catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't update the Bot"))); }
     finally { setSectionBusy(false); }
   };
 
@@ -126,8 +129,8 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
   const openCreate = (event: { currentTarget: HTMLButtonElement }) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setMenu({ x: rect.left, y: rect.bottom + 6, items: [
-      { label: "New Bot", icon: <BotIcon size={14} />, detail: "Answers on its own", onSelect: () => openDialog("new-bot") },
-      { label: "New Room", icon: <Users size={14} />, detail: "Bots in one conversation", onSelect: () => openDialog({ kind: "room" }) },
+      { label: m(msg("New Bot")), icon: <BotIcon size={14} />, detail: m(msg("Answers on its own")), onSelect: () => openDialog("new-bot") },
+      { label: m(msg("New Room")), icon: <Users size={14} />, detail: m(msg("Bots in one conversation")), onSelect: () => openDialog({ kind: "room" }) },
     ] });
   };
 
@@ -135,14 +138,14 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
     e.preventDefault();
     const sections = settings?.sections ?? [];
     const thread = mainThread(bot);
-    const report = (operation: Promise<unknown>) => operation.catch((error: unknown) => toast(error instanceof Error ? error.message : "Couldn't update the Bot"));
+    const report = (operation: Promise<unknown>) => operation.catch((error: unknown) => toast(error instanceof Error ? error.message : m(msg("Couldn't update the Bot"))));
     const organizationItems: MenuItem[] = bot.primary ? [] : [
-      { label: bot.pinned ? "Unpin" : "Pin", icon: bot.pinned ? <PinOff size={14} /> : <Pin size={14} />, onSelect: () => report(updateBot(bot.slug, { pinned: !bot.pinned })) },
+      { label: bot.pinned ? m(msg("Unpin")) : m(msg("Pin")), icon: bot.pinned ? <PinOff size={14} /> : <Pin size={14} />, onSelect: () => report(updateBot(bot.slug, { pinned: !bot.pinned })) },
       {
-        label: "Move to new section",
+        label: m(msg("Move to new section")),
         icon: <FolderPlus size={14} />,
         onSelect: () => {
-          const name = prompt("Section name")?.trim();
+          const name = prompt(m(msg("Section name")))?.trim();
           if (!name) return;
           report((async () => {
             const section = await ensureBotSection(name);
@@ -151,37 +154,37 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
         },
       },
       ...sections
-        .map((s) => ({ label: `Move to ${s}`, icon: bot.section === s ? <Check size={14} /> : <FolderInput size={14} />, onSelect: () => report(updateBot(bot.slug, { section: s, pinned: false })) })),
-      ...(bot.section ? [{ label: "Move to Unassigned", icon: <FolderInput size={14} />, onSelect: () => report(updateBot(bot.slug, { section: null })) }] : []),
+        .map((s) => ({ label: m(msg("Move to {section}", { section: s })), icon: bot.section === s ? <Check size={14} /> : <FolderInput size={14} />, onSelect: () => report(updateBot(bot.slug, { section: s, pinned: false })) })),
+      ...(bot.section ? [{ label: m(msg("Move to Unassigned")), icon: <FolderInput size={14} />, onSelect: () => report(updateBot(bot.slug, { section: null })) }] : []),
     ];
     const mainBotItem: MenuItem = bot.primary
-      ? { label: wide ? "Replace Primary Bot…" : "Replace with different Bot", icon: <ArrowLeftRight size={14} />, onSelect: () => openDialog({ kind: "main-bot", intent: { kind: "replace" } }) }
-      : { label: "Replace with different Bot", icon: <Star size={14} />, onSelect: () => openDialog({ kind: "main-bot", intent: { kind: "replace" }, initialSlug: bot.slug }) };
+      ? { label: wide ? m(msg("Replace Primary Bot…")) : m(msg("Replace with different Bot")), icon: <ArrowLeftRight size={14} />, onSelect: () => openDialog({ kind: "main-bot", intent: { kind: "replace" } }) }
+      : { label: m(msg("Replace with different Bot")), icon: <Star size={14} />, onSelect: () => openDialog({ kind: "main-bot", intent: { kind: "replace" }, initialSlug: bot.slug }) };
     const unread = botStatus(bot) === "unread";
-    const unreadItem: MenuItem = { label: unread ? wide ? "Mark Read" : "Mark as Read" : "Mark as Unread", icon: unread && wide ? <CircleCheck size={14} /> : <MailOpen size={14} />, onSelect: () => bot.mainThreadId && report(unread ? markThreadRead(bot.mainThreadId) : markThreadUnread(bot.mainThreadId)) };
-    const renameItem: MenuItem = { label: "Rename Bot", icon: <Pencil size={14} />, onSelect: () => openDialog({ kind: "rename-bot", slug: bot.slug }) };
+    const unreadItem: MenuItem = { label: unread ? wide ? m(msg("Mark Read")) : m(msg("Mark as Read")) : m(msg("Mark as Unread")), icon: unread && wide ? <CircleCheck size={14} /> : <MailOpen size={14} />, onSelect: () => bot.mainThreadId && report(unread ? markThreadRead(bot.mainThreadId) : markThreadUnread(bot.mainThreadId)) };
+    const renameItem: MenuItem = { label: m(msg("Rename Bot")), icon: <Pencil size={14} />, onSelect: () => openDialog({ kind: "rename-bot", slug: bot.slug }) };
     const copyIdItem: MenuItem = {
-      label: "Copy conversation ID",
+      label: m(msg("Copy conversation ID")),
       icon: <Copy size={14} />,
       onSelect: () => {
-        if (!bot.mainThreadId) { toast("Conversation ID unavailable"); return; }
+        if (!bot.mainThreadId) { toast(m(msg("Conversation ID unavailable"))); return; }
         copyText(bot.mainThreadId).then(
-          () => toast("Copied conversation ID"),
-          () => toast("Couldn't copy conversation ID"),
+          () => toast(m(msg("Copied conversation ID"))),
+          () => toast(m(msg("Couldn't copy conversation ID"))),
         );
       },
     };
     const t3Archived = archivedInT3(bot, projects);
     const creatorItem: MenuItem = {
-      label: bot.creator ? "Remove Bot Creator" : "Make Bot Creator",
+      label: bot.creator ? m(msg("Remove Bot Creator")) : m(msg("Make Bot Creator")),
       icon: <WandSparkles size={14} />,
       disabled: bot.primary || bot.hidden || t3Archived,
       onSelect: () => report(updateBot(bot.slug, { creator: !bot.creator })),
     };
     const hideItem: MenuItem = bot.hidden || t3Archived
-      ? { label: wide ? "Unhide" : "Show in sidebar", icon: <Eye size={14} />, onSelect: () => report((async () => { if (t3Archived) await unarchiveBotProject(bot); if (bot.hidden) await updateBot(bot.slug, { hidden: false }); })()) }
-      : { label: wide ? "Hide" : "Hide from sidebar", danger: wide, icon: <EyeOff size={14} />, onSelect: () => bot.primary ? openDialog({ kind: "main-bot", intent: { kind: "hide", slug: bot.slug } }) : report(updateBot(bot.slug, { hidden: true, pinned: false })) };
-    const deleteItem: MenuItem = { label: bot.adopted ? "Turn back into a plain project" : "Delete", icon: bot.adopted ? <FolderInput size={14} /> : <Trash2 size={14} />, danger: true, onSelect: () => bot.primary && Object.keys(bots).length > 1 ? openDialog({ kind: "main-bot", intent: { kind: "delete", slug: bot.slug } }) : openDialog({ kind: "delete-bot", slug: bot.slug }) };
+      ? { label: wide ? m(msg("Unhide")) : m(msg("Show in sidebar")), icon: <Eye size={14} />, onSelect: () => report((async () => { if (t3Archived) await unarchiveBotProject(bot); if (bot.hidden) await updateBot(bot.slug, { hidden: false }); })()) }
+      : { label: wide ? m(msg("Hide")) : m(msg("Hide from sidebar")), danger: wide, icon: <EyeOff size={14} />, onSelect: () => bot.primary ? openDialog({ kind: "main-bot", intent: { kind: "hide", slug: bot.slug } }) : report(updateBot(bot.slug, { hidden: true, pinned: false })) };
+    const deleteItem: MenuItem = { label: bot.adopted ? m(msg("Turn back into a plain project")) : m(msg("Delete")), icon: bot.adopted ? <FolderInput size={14} /> : <Trash2 size={14} />, danger: true, onSelect: () => bot.primary && Object.keys(bots).length > 1 ? openDialog({ kind: "main-bot", intent: { kind: "delete", slug: bot.slug } }) : openDialog({ kind: "delete-bot", slug: bot.slug }) };
     if (wide) {
       const [pinItem, ...moveItems] = organizationItems;
       const pinned = isPinnedBot(bot);
@@ -190,9 +193,9 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
         unreadItem,
         ...(pinItem ? [pinItem] : []),
         ...(bot.primary ? [mainBotItem] : []),
-        ...(moveItems.length ? [{ label: "Move to", icon: <Folder size={14} />, items: moveItems }] : []),
+        ...(moveItems.length ? [{ label: m(msg("Move to")), icon: <Folder size={14} />, items: moveItems }] : []),
         hideItem,
-        { label: "More", icon: <Ellipsis size={14} />, items: [...(pinned ? lifecycleItems(thread) : []), ...(bot.primary ? [] : [mainBotItem, creatorItem]), renameItem, copyIdItem, deleteItem] },
+        { label: m(msg("More")), icon: <Ellipsis size={14} />, items: [...(pinned ? lifecycleItems(thread) : []), ...(bot.primary ? [] : [mainBotItem, creatorItem]), renameItem, copyIdItem, deleteItem] },
       ];
       setMenu({ x: e.clientX, y: e.clientY, items });
       return;
@@ -212,16 +215,16 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
     setMenu({ x: e.clientX, y: e.clientY, items });
   };
 
-  if (!wide && compact) return <aside className="compact-sidebar flex h-full w-[88px] shrink-0 flex-col bg-sidebar" aria-label="Bots" aria-description="Toggle compact sidebar" aria-keyshortcuts="Meta+B">
+  if (!wide && compact) return <aside className="compact-sidebar flex h-full w-[88px] shrink-0 flex-col bg-sidebar" aria-label={m(msg("Bots"))} aria-description={m(msg("Toggle compact sidebar"))} aria-keyshortcuts="Meta+B">
     <div className="flex h-[60px] shrink-0 items-end justify-center">
-      <RoundButton ref={sidebarToggleRef} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setSidebarCompact(false)} title="Expand sidebar (⌘B)" aria-label="Expand sidebar" aria-keyshortcuts="Meta+B"><PanelLeftOpen size={16} /></RoundButton>
+      <RoundButton ref={sidebarToggleRef} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setSidebarCompact(false)} title={m(msg("Expand sidebar (⌘B)"))} aria-label={m(msg("Expand sidebar"))} aria-keyshortcuts="Meta+B"><PanelLeftOpen size={16} /></RoundButton>
     </div>
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4">
       <WorkRow compact current={page === "work"} />
       {[pinned, ...groups.map((g) => g.bots)].filter((group) => group.length).map((group, index) => <div key={index} className="flex flex-col items-center gap-2 border-b border-line py-3 last:border-0">{group.map((bot) => {
         const status = botStatus(bot);
         const role = botRole(bot);
-        return <RosterButton key={bot.slug} title={`${bot.name}${role ? " · " + role : ""}${status === "waiting" ? " · Waiting for you" : ""}`} aria-label={bot.name} aria-description={role ?? undefined} aria-current={selected === bot.slug ? "page" : undefined} onClick={() => select(bot.slug)} onMenu={(event) => openMenu(event, bot)} className={clsx("relative grid size-[54px] place-items-center rounded-[14px]", selected === bot.slug ? "bg-active" : "hover:bg-hover")}><ActivityAvatar threadId={bot.mainThreadId} status={status} shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={36} role={role} />{(status === "waiting" || status === "unread") && <Dot status={status} className="absolute right-1 bottom-1" />}</RosterButton>;
+        return <RosterButton key={bot.slug} title={`${bot.name}${role ? " · " + roleLabel(role) : ""}${status === "waiting" ? ` · ${m(msg("Waiting for you"))}` : ""}`} aria-label={bot.name} aria-description={role ?? undefined} aria-current={selected === bot.slug ? "page" : undefined} onClick={() => select(bot.slug)} onMenu={(event) => openMenu(event, bot)} className={clsx("relative grid size-[54px] place-items-center rounded-[14px]", selected === bot.slug ? "bg-active" : "hover:bg-hover")}><ActivityAvatar threadId={bot.mainThreadId} status={status} shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={36} role={role} />{(status === "waiting" || status === "unread") && <Dot status={status} className="absolute right-1 bottom-1" />}</RosterButton>;
       })}</div>)}
       <RoomsCompact />
     </div>
@@ -231,20 +234,20 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
   </aside>;
 
   return (
-    <aside aria-description="Toggle compact sidebar" aria-keyshortcuts="Meta+B" className={clsx("bot-sidebar flex h-full shrink-0 flex-col bg-sidebar", wide ? "mobile-home w-full" : "")} style={wide ? undefined : { width }}>
+    <aside aria-description={m(msg("Toggle compact sidebar"))} aria-keyshortcuts="Meta+B" className={clsx("bot-sidebar flex h-full shrink-0 flex-col bg-sidebar", wide ? "mobile-home w-full" : "")} style={wide ? undefined : { width }}>
       <div className="sidebar-header flex h-[52px] shrink-0 items-center justify-end gap-2 px-3">
-        <RoundButton onClick={() => openDialog("search")} title="Search (⌘K)" aria-label="Search">
+        <RoundButton onClick={() => openDialog("search")} title={m(msg("Search (⌘K)"))} aria-label={m(msg("Search"))}>
           <Search size={wide ? 19 : 15} />
         </RoundButton>
         {wide
-          ? <button className="mobile-account grid size-11 place-items-center rounded-full border border-line bg-elevated text-[18px] font-semibold" aria-label="Settings" onClick={() => { useApp.setState({ settingsPane: "overview" }); openDialog("settings"); }}>{(settings?.userName || "You")[0].toUpperCase()}</button>
+          ? <button className="mobile-account grid size-11 place-items-center rounded-full border border-line bg-elevated text-[18px] font-semibold" aria-label={m(msg("Settings"))} onClick={() => { useApp.setState({ settingsPane: "overview" }); openDialog("settings"); }}>{(settings?.userName || m(msg("You")))[0].toUpperCase()}</button>
           : <>
-              <RoundButton className="new-bot-button" onClick={openCreate} title="Create" aria-label="Create"><Plus size={16} /></RoundButton>
-              <RoundButton ref={sidebarToggleRef} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setSidebarCompact(true)} title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar" aria-keyshortcuts="Meta+B"><PanelLeftClose size={16} /></RoundButton>
+              <RoundButton className="new-bot-button" onClick={openCreate} title={m(msg("Create"))} aria-label={m(msg("Create"))}><Plus size={16} /></RoundButton>
+              <RoundButton ref={sidebarToggleRef} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setSidebarCompact(true)} title={m(msg("Collapse sidebar (⌘B)"))} aria-label={m(msg("Collapse sidebar"))} aria-keyshortcuts="Meta+B"><PanelLeftClose size={16} /></RoundButton>
             </>}
       </div>
 
-      {wide && attention && <button className="mobile-attention pop-in" aria-label={`Jump to the chat needing attention ${attention}`} onClick={jumpToAttention}>Needs attention{attention === "above" ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}</button>}
+      {wide && attention && <button className="mobile-attention pop-in" aria-label={attention === "above" ? m(msg("Jump to the chat needing attention above")) : m(msg("Jump to the chat needing attention below"))} onClick={jumpToAttention}>{m(msg("Needs attention"))}{attention === "above" ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}</button>}
 
       <div ref={list} onScroll={wide ? measureAttention : undefined} className="bot-list scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         <div className={clsx("mb-1 grid gap-1", projectsOn && "grid-cols-2")}>
@@ -262,16 +265,16 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
                 <RosterButton
                   onClick={() => select(b.slug)}
                   onMenu={(e) => openMenu(e, b)}
-                  aria-label={`${b.name}${role ? ", " + role.toLowerCase() : ""}`}
+                  aria-label={`${b.name}${role ? ", " + roleLabel(role).toLowerCase() : ""}`}
                   className={clsx("pinned-bot flex w-[76px] flex-col items-center gap-1.5 rounded-2xl pt-2.5 pb-2 transition-colors", selected === b.slug ? "bg-active" : "hover:bg-hover")}
                 >
                   <span className="relative">
                     <ActivityAvatar threadId={b.mainThreadId} status={st} quietWaiting={wide} shape={b.shape} color={b.color} material={b.material} picture={b.avatarImage} size={wide ? 52 : 60} role={role} />
                     {(st === "waiting" || (!wide && st === "unread")) && <Dot status={st} className="absolute -top-0.5 -right-0.5" />}
                   </span>
-                  <span className="pinned-name w-full truncate px-1 text-center text-[12px] text-fg/90">{b.name}{wide && st === "unread" && <Dot status={st} className="ml-1.5 inline-block align-middle" />}{role && <span className="pinned-role-label block text-[10px] text-muted">{role}</span>}</span>
+                  <span className="pinned-name w-full truncate px-1 text-center text-[12px] text-fg/90">{b.name}{wide && st === "unread" && <Dot status={st} className="ml-1.5 inline-block align-middle" />}{role && <span className="pinned-role-label block text-[10px] text-muted">{roleLabel(role)}</span>}</span>
                 </RosterButton>
-                <button aria-label={`Options for ${b.name}`} title={`Options for ${b.name}`} onClick={(event) => openMenu(event, b)} className="absolute -top-1 right-0 grid size-7 place-items-center rounded-full bg-sidebar text-muted hover:bg-hover"><Ellipsis size={16} /></button>
+                <button aria-label={m(msg("Options for {name}", { name: b.name }))} title={m(msg("Options for {name}", { name: b.name }))} onClick={(event) => openMenu(event, b)} className="row-options absolute -top-1 right-0 grid size-7 place-items-center rounded-full bg-sidebar text-muted hover:bg-hover"><Ellipsis size={16} /></button>
                 </div>
               );
             })}
@@ -285,15 +288,15 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
                 onMenu={(event) => { if (g.name !== "Unassigned") openSectionMenu(event, g.name); }}
                 onClick={() => setCollapsed((c) => ({ ...c, [g.name]: !c[g.name] }))}
                 aria-expanded={!collapsed[g.name]}
-                aria-label={`${g.name}, ${g.bots.length} chat${g.bots.length === 1 ? "" : "s"}`}
+                aria-label={`${g.name === "Unassigned" ? m(msg("Unassigned")) : g.name}, ${m(msg("{count, plural, one {{count} chat} other {{count} chats}}", { count: g.bots.length }))}`}
                 className="bot-section-title group flex h-7 w-full items-center gap-1 px-2.5 text-[12.5px] text-muted hover:text-fg"
               >
-                {g.name}
+                {g.name === "Unassigned" ? m(msg("Unassigned")) : g.name}
                 {collapsed[g.name] && <span className="section-count">{g.bots.length}</span>}
                 <ChevronDown size={12} className={clsx("section-chevron opacity-0 transition group-hover:opacity-100", collapsed[g.name] && "-rotate-90")} />
               </RosterButton>
             )}
-            {!collapsed[g.name] && !g.bots.length && <p className="section-empty px-2.5 py-2 text-[13px] text-muted">No chats</p>}
+            {!collapsed[g.name] && !g.bots.length && <p className="section-empty px-2.5 py-2 text-[13px] text-muted">{m(msg("No chats"))}</p>}
             {!collapsed[g.name] && g.bots.map((b) => <BotRow key={b.slug} large={wide} bot={b} selected={selected === b.slug} onMenu={openMenu} />)}
           </div>
         ))}
@@ -302,9 +305,9 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
 
         {Object.keys(bots).length === 0 && (
           <div className="px-3 pt-6 text-center text-[13px] text-muted">
-            No Bots yet.
+            {m(msg("No Bots yet."))}
             <button onClick={() => openDialog("new-bot")} className="mt-3 block w-full rounded-xl bg-hover py-2 text-fg hover:bg-active">
-              Create your first Bot
+              {m(msg("Create your first Bot"))}
             </button>
           </div>
         )}
@@ -312,7 +315,7 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
         {hidden.length > 0 && (
           <div className="mt-1">
             <button onClick={() => setShowHidden((v) => !v)} className="flex h-7 w-full items-center gap-1 px-2.5 text-[12.5px] text-muted hover:text-fg">
-              Hidden Bots {hidden.length}
+              {m(msg("Hidden Bots {count}", { count: hidden.length }))}
               <ChevronRight size={12} className={clsx("transition", showHidden && "rotate-90")} />
             </button>
             {showHidden && hidden.map((b) => <BotRow key={b.slug} large={wide} bot={b} selected={selected === b.slug} onMenu={openMenu} />)}
@@ -321,14 +324,14 @@ export function Sidebar({ wide = false }: { wide?: boolean }) {
       </div>
 
       {wide ? <div className="mobile-home-toolbar flex shrink-0 items-center gap-3 px-4 py-3">
-        <RoundButton className="size-11" onClick={() => openDialog("connect-apps")} aria-label="Connect apps"><Grid2x2Plus size={21} /></RoundButton>
+        <RoundButton className="size-11" onClick={() => openDialog("connect-apps")} aria-label={m(msg("Connect apps"))}><Grid2x2Plus size={21} /></RoundButton>
         <UpdateButton large className="me-auto" />
-        <button className="mobile-new-bot" onClick={openCreate} aria-label="Create"><Plus size={20} aria-hidden="true" /> New</button>
+        <button className="mobile-new-bot" onClick={openCreate} aria-label={m(msg("Create"))}><Plus size={20} aria-hidden="true" /> {m(msg("New"))}</button>
       </div> : <AccountRow />}
       {menu && <Menu {...menu} onClose={() => setMenu(null)} />}
       {deletingSection && <Modal onClose={() => { if (!sectionBusy) setDeletingSection(null); }} className="section-delete w-[340px]">
-        <div className="p-5 text-[18px]">Delete “{deletingSection}”</div>
-        <div className="flex justify-end gap-3 p-4"><Pill variant="ghost" disabled={sectionBusy} onClick={() => setDeletingSection(null)}>Cancel</Pill><Pill variant="danger" disabled={sectionBusy} onClick={() => void deleteSection()}>Delete</Pill></div>
+        <div className="p-5 text-[18px]">{m(msg("Delete “{section}”", { section: deletingSection }))}</div>
+        <div className="flex justify-end gap-3 p-4"><Pill variant="ghost" disabled={sectionBusy} onClick={() => setDeletingSection(null)}>{m(msg("Cancel"))}</Pill><Pill variant="danger" disabled={sectionBusy} onClick={() => void deleteSection()}>{m(msg("Delete"))}</Pill></div>
       </Modal>}
     </aside>
   );
@@ -342,17 +345,17 @@ function ProjectsRow({ large, current, short = false }: { large: boolean; curren
   return (
     <button onClick={() => openProjects()} aria-current={current ? "page" : undefined} className={clsx("projects-nav flex w-full min-w-0 items-center gap-3 rounded-[10px] px-2 text-left transition-colors", large ? "py-[9px]" : "py-[7px]", current ? "bg-active" : "hover:bg-hover")}>
       <span className={clsx("grid shrink-0 place-items-center rounded-[12px] border border-line text-muted", large ? "size-11" : "size-9")}><FolderKanban size={large ? 20 : 17} /></span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] leading-5">Projects</span><span className="block truncate text-[12.5px] leading-[18px] text-muted">{open === null ? short ? "To-dos" : "To-dos, machines, what's running" : open ? `${open}${short ? "" : " open"} to-do${open === 1 ? "" : "s"}` : "Nothing open"}</span></span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] leading-5">{m(msg("Projects"))}</span><span className="block truncate text-[12.5px] leading-[18px] text-muted">{open === null ? short ? m(msg("To-dos")) : m(msg("To-dos, machines, what's running")) : open ? short ? m(msg("{count, plural, one {{count} to-do} other {{count} to-dos}}", { count: open })) : m(msg("{count, plural, one {{count} open to-do} other {{count} open to-dos}}", { count: open })) : m(msg("Nothing open"))}</span></span>
     </button>
   );
 }
 
 function WorkRow({ large, compact, current }: { large?: boolean; compact?: boolean; current: boolean }) {
   const count = useWorkRows().filter((row) => row.group === "needs").length;
-  return <button type="button" onClick={openWork} aria-label="Work" aria-description={count ? `${count} waiting for you` : undefined} title={compact ? "Work" : undefined} aria-current={current ? "page" : undefined}
+  return <button type="button" onClick={openWork} aria-label={m(msg("Work"))} aria-description={count ? m(msg("{count} waiting for you", { count })) : undefined} title={compact ? m(msg("Work")) : undefined} aria-current={current ? "page" : undefined}
     className={clsx("relative flex min-w-0 items-center rounded-[10px] text-left transition-colors", compact ? "mt-2 size-[54px] justify-center" : "col-span-full w-full gap-3 px-2", !compact && (large ? "py-[9px]" : "py-[7px]"), current ? "bg-active" : "hover:bg-hover")}>
     <span className={clsx("grid shrink-0 place-items-center rounded-[12px] text-muted", !compact && "border border-line", large ? "size-11" : "size-9")}><BriefcaseBusiness size={large ? 20 : 17} aria-hidden="true" /></span>
-    {!compact && <span className="min-w-0 flex-1 text-[13.5px]">Work</span>}
+    {!compact && <span className="min-w-0 flex-1 text-[13.5px]">{m(msg("Work"))}</span>}
     {count > 0 && <span className={clsx("min-w-5 rounded-full bg-attention px-1 py-0.5 text-center text-[11px] font-semibold leading-4 text-app", compact && "absolute top-0 right-0")} aria-hidden="true">{count}</span>}
   </button>;
 }
@@ -362,7 +365,7 @@ function MapRow({ large, current }: { large: boolean; current: boolean }) {
   return (
     <button type="button" onClick={openBotMap} aria-current={current ? "page" : undefined} className={clsx("projects-nav flex w-full min-w-0 items-center gap-3 rounded-[10px] px-2 text-left transition-colors", large ? "py-[9px]" : "py-[7px]", current ? "bg-active" : "hover:bg-hover")}>
       <span className={clsx("grid shrink-0 place-items-center rounded-[12px] border border-line text-muted", large ? "size-11" : "size-9")}><MapIcon size={large ? 20 : 17} aria-hidden="true" /></span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] leading-5">Bot Map</span><span className="block truncate text-[12.5px] leading-[18px] text-muted">{count} Bot{count === 1 ? "" : "s"}</span></span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] leading-5">{m(msg("Bot Map"))}</span><span className="block truncate text-[12.5px] leading-[18px] text-muted">{m(msg("{count, plural, one {{count} Bot} other {{count} Bots}}", { count }))}</span></span>
     </button>
   );
 }
@@ -379,7 +382,7 @@ function BotRow({ bot, selected, onMenu, large }: { large: boolean; bot: Bot; se
   return (
     <div className="relative" data-status={st}>
     <RosterButton
-      aria-label={`Chat with ${bot.name}${st === "unread" ? ", unread" : st === "waiting" ? ", waiting for you" : ""}`}
+      aria-label={st === "unread" ? m(msg("Chat with {bot}, unread", { bot: bot.name })) : st === "waiting" ? m(msg("Chat with {bot}, waiting for you", { bot: bot.name })) : m(msg("Chat with {bot}", { bot: bot.name }))}
       onClick={() => select(bot.slug)}
       onMenu={(e) => onMenu(e, bot)}
       className={clsx("bot-row flex w-full items-center gap-3 rounded-[10px] px-2 py-[9px] text-left transition-colors", selected ? "bg-active" : "hover:bg-hover")}
@@ -391,7 +394,7 @@ function BotRow({ bot, selected, onMenu, large }: { large: boolean; bot: Bot; se
       </span>
       {(st === "waiting" || st === "unread") && <span className={clsx("size-2 shrink-0 rounded-full", st === "waiting" ? "bg-attention" : "bg-accent")} />}
     </RosterButton>
-    <button aria-label={`Options for ${bot.name}`} title={`Options for ${bot.name}`} onClick={(event) => onMenu(event, bot)} className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-hover"><Ellipsis size={16} /></button>
+    <button aria-label={m(msg("Options for {name}", { name: bot.name }))} title={m(msg("Options for {name}", { name: bot.name }))} onClick={(event) => onMenu(event, bot)} className="row-options absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-hover"><Ellipsis size={16} /></button>
     </div>
   );
 }
@@ -405,7 +408,7 @@ export function messageDate(iso?: string, now = new Date()) {
   const date = new Date(iso);
   if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === yesterday.toDateString()) return m(msg("Yesterday"));
   if (now.getTime() - date.getTime() < 6 * 86_400_000) return date.toLocaleDateString([], { weekday: "long" });
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
@@ -414,7 +417,7 @@ function AccountRow({ compact = false }: { compact?: boolean }) {
   const settings = useApp((s) => s.settings);
   const connection = useApp((s) => s.connection);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const name = settings?.userName || "You";
+  const name = settings?.userName || m(msg("You"));
   return (
     <div className={clsx("flex h-[60px] shrink-0 items-center gap-2 px-3", compact && "justify-center")}>
       <button
@@ -422,7 +425,7 @@ function AccountRow({ compact = false }: { compact?: boolean }) {
           const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
           setMenu({ x: r.left, y: r.top - 150 });
         }}
-        aria-label="Open account menu"
+        aria-label={m(msg("Open account menu"))}
         className={clsx("flex min-w-0 items-center gap-2.5 rounded-xl px-1.5 py-1.5 hover:bg-hover", !compact && "flex-1")}
       >
         <span className="relative grid size-7 place-items-center rounded-full bg-pill-soft text-[12px] font-medium">
@@ -431,7 +434,7 @@ function AccountRow({ compact = false }: { compact?: boolean }) {
         </span>
         {!compact && <span className="truncate text-[13.5px]">{name}</span>}
       </button>
-      {!compact && <RoundButton onClick={() => openDialog("connect-apps")} title="Connect apps" aria-label="Connect apps">
+      {!compact && <RoundButton onClick={() => openDialog("connect-apps")} title={m(msg("Connect apps"))} aria-label={m(msg("Connect apps"))}>
         <LayoutGrid size={15} />
       </RoundButton>}
       {!compact && <UpdateButton />}
@@ -448,7 +451,7 @@ function UpdateButton({ large = false, className }: { large?: boolean; className
   const update = useUpdateNotice();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!update?.installable) return null;
-  const label = `Update to v${update.version}`;
+  const label = m(msg("Update to v{version}", { version: update.version }));
   return <>
     <button type="button" onClick={(e) => { const el = e.currentTarget; setAnchor((open) => open ? null : el); }} title={label} aria-label={label} aria-haspopup="dialog" aria-expanded={Boolean(anchor)}
       className={clsx("update-button grid shrink-0 place-items-center rounded-full bg-accent text-app transition-[filter] hover:brightness-110", large ? "size-11" : "size-[30px]", className)}>
@@ -474,10 +477,10 @@ function RosterButton({ onMenu, onClick, ...props }: ButtonHTMLAttributes<HTMLBu
 }
 function lifecycleItems(thread: ThreadShell | undefined): MenuItem[] {
   if (!thread) return [];
-  const report = (promise: Promise<unknown>) => promise.catch((error: unknown) => toast(error instanceof Error ? error.message : "Couldn't update conversation"));
+  const report = (promise: Promise<unknown>) => promise.catch((error: unknown) => toast(error instanceof Error ? error.message : m(msg("Couldn't update conversation"))));
   return [
-    { label: isSettled(thread) ? "Reopen" : "Mark as finished", icon: isSettled(thread) ? <RotateCcw size={14}/> : <Check size={14}/>, onSelect: () => report(setThreadDone(thread.id, !isSettled(thread))) },
-    { label: thread.archivedAt ? "Unarchive conversation" : "Archive", icon: <Archive size={14}/>, onSelect: () => report(archiveThread(thread.id, !thread.archivedAt)) },
+    { label: isSettled(thread) ? m(msg("Reopen")) : m(msg("Mark as finished")), icon: isSettled(thread) ? <RotateCcw size={14}/> : <Check size={14}/>, onSelect: () => report(setThreadDone(thread.id, !isSettled(thread))) },
+    { label: thread.archivedAt ? m(msg("Unarchive conversation")) : m(msg("Archive")), icon: <Archive size={14}/>, onSelect: () => report(archiveThread(thread.id, !thread.archivedAt)) },
   ];
 }
 
@@ -490,12 +493,12 @@ function AccountMenu({ x, y, onClose }: { x: number; y: number; onClose: () => v
       y={y}
       onClose={onClose}
       items={[
-        { label: "Get Threebot for mobile", icon: <Smartphone size={14} />, onSelect: () => openDialog("mobile") },
-        { label: "Usage", icon: <Gauge size={14} />, detail: usagePeak === null ? undefined : `${usagePeak}% used`, chevron: true, onSelect: () => { useApp.setState({ settingsPane: "usage" }); openDialog("settings"); } },
-        { label: "Settings", icon: <SettingsIcon size={14} />, onSelect: () => openDialog("settings") },
+        { label: m(msg("Get Threebot for mobile")), icon: <Smartphone size={14} />, onSelect: () => openDialog("mobile") },
+        { label: m(msg("Usage")), icon: <Gauge size={14} />, detail: usagePeak === null ? undefined : m(msg("{percent}% used", { percent: usagePeak })), chevron: true, onSelect: () => { useApp.setState({ settingsPane: "usage" }); openDialog("settings"); } },
+        { label: m(msg("Settings")), icon: <SettingsIcon size={14} />, onSelect: () => openDialog("settings") },
         "divider",
         {
-          label: "Log out",
+          label: m(msg("Log out")),
           icon: <LogOut size={14} />,
           onSelect: async () => {
             const target = await signOutTarget();

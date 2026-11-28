@@ -54,8 +54,12 @@ import { UserMessageText } from "./UserMessageText";
 import { activeMentionQuery, mentionEdit, mentionSuggestions, type MentionBot } from "../lib/mentionMenu";
 import { useChatScroll } from "../lib/chatScroll";
 import "../mobile-chat.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { useI18n } from "../i18n/runtime";
 
 const ConversationWork = memo(function ConversationWork({ threadId, readOnly }: { threadId: string; readOnly: boolean }) {
+  useI18n();
   const state = useRuntimeWork(threadId);
   return <>
     <QueuedWork state={state} />
@@ -63,11 +67,12 @@ const ConversationWork = memo(function ConversationWork({ threadId, readOnly }: 
     <GoalCard threadId={threadId} state={state} readOnly={readOnly} />
     {/* Keyed so a PR linked in two threads gets fresh chip state (read, hide rule, timer) per thread. */}
     <TaskChanges key={threadId} state={state} />
-    {state.error && <p className="my-2 text-[12px] text-muted" role="status">Task details unavailable. Reconnect to refresh.</p>}
+    {state.error && <p className="my-2 text-[12px] text-muted" role="status">{m(msg("Task details unavailable. Reconnect to refresh."))}</p>}
   </>;
 });
 
 const ArtifactPlan = memo(function ArtifactPlan({ threadId, plan }: { threadId: string; plan: Parameters<typeof PlanMessage>[0]["plan"] & { runId?: string } }) {
+  useI18n();
   const inTranscript = useApp(s => Object.values(s.threadData[threadId]?.items ?? {}).some(item => (item.type === "todo_list" || item.type === "proposed_plan") && item.planId === plan.id));
   // A plan from a run older than the loaded rows belongs to history not shown yet.
   const beforeLoaded = useApp(s => {
@@ -82,7 +87,7 @@ function StopAllButton({ threadId }: { threadId: string }) {
   const state = useRuntimeWork(threadId);
   const shell = useApp(s => s.threads[threadId]);
   const action = useWorkCommand(`${threadId}:${shell?.activeRunId}:${shell?.pendingRuntimeRequest?.id}:${state.runs.filter(run => ["preparing", "running", "starting", "waiting"].includes(run.status)).map(run => `${run.id}:${run.status}`).join(",")}:${state.background}`);
-  return <div className="composer-stop relative"><IconButton disabled={action.disabled} onClick={() => void action.send({ type: "thread.stop", threadId, stopDelegatedTasks: true })} className="size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title="Stop" aria-label="Stop"><Square size={13} fill="currentColor" /></IconButton>{action.state === "error" && <div className="absolute right-0 bottom-full z-20 w-52 rounded-xl bg-elevated p-2 shadow-lg"><WorkFeedback action={action} /></div>}</div>;
+  return <div className="composer-stop relative"><IconButton disabled={action.disabled} onClick={() => void action.send({ type: "thread.stop", threadId, stopDelegatedTasks: true })} className="size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title={m(msg("Stop"))} aria-label={m(msg("Stop"))}><Square size={13} fill="currentColor" /></IconButton>{action.state === "error" && <div className="absolute right-0 bottom-full z-20 w-52 rounded-xl bg-elevated p-2 shadow-lg"><WorkFeedback action={action} /></div>}</div>;
 }
 
 export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = false }: { bot: Bot; threadId?: string | null; onBack?: () => void; embedded?: boolean }) {
@@ -162,13 +167,13 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
     return () => window.clearInterval(t);
   }, [working]);
   const phrases = working ? workingPhrases(items, activeRun?.id ?? null) : [];
-  const phrase = activeRun?.status === "preparing" ? "Getting ready…" : phrases.length ? phrases[tick % phrases.length] : "";
+  const phrase = activeRun?.status === "preparing" ? m(msg("Getting ready…")) : phrases.length ? phrases[tick % phrases.length] : "";
   const status = isChild && threadId ? conversationStatus(threadId) : botStatus(bot);
   // A page that is not live says so where the Bot's status goes. "Offline" is only claimed when the
   // browser says so or a live socket went away; otherwise the rows are simply a saved copy.
   const statusText = offline
-    ? (data?.stale ? "Offline · Saved copy" : "Offline")
-    : data?.stale ? "Saved copy" : statusLine(status);
+    ? (data?.stale ? m(msg("Offline · Saved copy")) : m(msg("Offline")))
+    : data?.stale ? m(msg("Saved copy")) : statusLine(status);
 
   const { scroller, showJump, onScrollCapture, onUserScrollIntent, visibleEntries, hiddenCount, loadEarlier } = useChatScroll({ threadKey: threadId ?? `bot:${bot.slug}`, loaded: data?.loaded === true, entries });
   // Older rows of a bounded thread come from T3 page by page; reveal them once they've rendered as hidden entries.
@@ -185,7 +190,7 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
   // Ask in the conversation on screen (a side chat or child thread, not always the main one); a failed send must not vanish with the closed viewer.
   const askAboutFile = useCallback((fileName: string, text: string, path: string | null = null) => {
     if (!threadId) return;
-    void sendMessage(bot.slug, aboutFilePrompt(fileName, path, text), [], threadId).catch((error: unknown) => toast(`Couldn't send your message: ${error instanceof Error ? error.message : String(error)}`));
+    void sendMessage(bot.slug, aboutFilePrompt(fileName, path, text), [], threadId).catch((error: unknown) => toast(m(msg("Couldn't send your message: {error}", { error: error instanceof Error ? error.message : String(error) }))));
   }, [bot.slug, threadId]);
 
   const greeting = data?.loaded && !entries.some((e) => e.kind === "user" || e.kind === "bot");
@@ -203,20 +208,20 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
       <div className="contents" inert={!!exchangeBot}>
       {!embedded && <header className="chat-header pointer-events-none absolute inset-x-0 top-0 z-10 flex h-[52px] items-center justify-center bg-gradient-to-b from-[var(--bg-chat)] from-50% to-transparent px-3">
         {(onBack || isChild) && (
-          <IconButton onClick={isChild ? () => selectThread(bot, shell?.lineage.parentThreadId ?? bot.mainThreadId ?? threadId) : onBack} className="chat-back pointer-events-auto absolute left-2" aria-label={isChild ? "Back to parent thread" : "Back"}>
+          <IconButton onClick={isChild ? () => selectThread(bot, shell?.lineage.parentThreadId ?? bot.mainThreadId ?? threadId) : onBack} className="chat-back pointer-events-auto absolute left-2" aria-label={isChild ? m(msg("Back to parent thread")) : m(msg("Back"))}>
             <ChevronLeft size={24} />
           </IconButton>
         )}
-        <button onClick={() => setDetailsOpen(!detailsOpen)} className="chat-title pointer-events-auto flex h-8 max-w-[55%] items-center gap-2 rounded-full border border-line bg-chat/80 pr-3.5 pl-1.5 backdrop-blur hover:bg-hover" title="View conversation details">
+        <button onClick={() => setDetailsOpen(!detailsOpen)} className="chat-title pointer-events-auto flex h-8 max-w-[55%] items-center gap-2 rounded-full border border-line bg-chat/80 pr-3.5 pl-1.5 backdrop-blur hover:bg-hover" title={m(msg("View conversation details"))}>
           <ActivityAvatar threadId={threadId} status={status} shape={identity.shape} color={identity.color} picture={identity.avatarImage} size={onBack ? 26 : 24} />
           <span className="chat-title-text min-w-0"><span className="chat-title-name flex min-w-0 items-center gap-1.5 text-[13.5px]"><span className="truncate">{identity.name}</span>{threadId && threadTarget(threadId).environmentId && <MachineBadge environmentId={threadTarget(threadId).environmentId!} />}</span>{statusText && <span className="chat-status block truncate text-[11px] text-muted">{statusText}</span>}</span>
         </button>
         <div className="pointer-events-auto absolute right-3 flex gap-1">
-          <IconButton className="chat-computer" title="Open computer" onClick={() => openDialog({ kind: "computer", slug: bot.slug })}>
+          <IconButton className="chat-computer" title={m(msg("Open computer"))} onClick={() => openDialog({ kind: "computer", slug: bot.slug })}>
             <Monitor size={16} />
           </IconButton>
           {!detailsOpen && (
-            <IconButton title="Show details" onClick={() => setDetailsOpen(true)}>
+            <IconButton className="chat-details-toggle" title={m(msg("Show details"))} onClick={() => setDetailsOpen(true)}>
               <PanelRight size={16} />
             </IconButton>
           )}
@@ -238,8 +243,8 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
             // Nothing kept for this conversation, and no network to ask: say it instead of spinning.
             // Online, an empty spinner is honest: the snapshot is on its way.
             <div className="mx-auto flex w-full max-w-[320px] flex-col items-center py-16 text-center" role="status">
-              <h2 className="text-[16px] font-medium">Not on this device yet</h2>
-              <p className="mt-1 text-[13.5px] text-muted">It will load when the gateway is reachable.</p>
+              <h2 className="text-[16px] font-medium">{m(msg("Not on this device yet"))}</h2>
+              <p className="mt-1 text-[13.5px] text-muted">{m(msg("It will load when the gateway is reachable."))}</p>
             </div>
           ) : (
             <div className="flex justify-center py-10 text-muted">
@@ -247,9 +252,9 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
             </div>
           ))}
           {greeting && !embedded && (
-            <BotBubble text={`Hey${settings?.userName ? ` ${settings.userName}` : ""}, good to meet you. What do you want me around for? Anything concrete, or more of a general sidekick?`} />
+            <BotBubble text={settings?.userName ? m(msg("Hey {name}, good to meet you. What do you want me around for? Anything concrete, or more of a general sidekick?", { name: settings.userName })) : m(msg("Hey, good to meet you. What do you want me around for? Anything concrete, or more of a general sidekick?"))} />
           )}
-          {(hiddenCount > 0 || (data?.hasMoreHistory && !offline && !data.stale)) && <button className="mx-auto my-3 rounded-full bg-card px-4 py-2 text-[13px] text-muted hover:bg-hover disabled:opacity-60" disabled={olderLoading} onClick={showEarlier}>{olderLoading ? "Loading…" : "Load earlier messages"}</button>}
+          {(hiddenCount > 0 || (data?.hasMoreHistory && !offline && !data.stale)) && <button className="mx-auto my-3 rounded-full bg-card px-4 py-2 text-[13px] text-muted hover:bg-hover disabled:opacity-60" disabled={olderLoading} onClick={showEarlier}>{olderLoading ? m(msg("Loading…")) : m(msg("Load earlier messages"))}</button>}
           {visibleEntries.map((e, i) => (
             <div key={e.id} className="contents" data-chat-entry={e.id}>
               <EntryView entry={e} prev={visibleEntries[i - 1]} bot={bot} threadId={threadId!} onOpenFile={setOpenFile} onReply={archived ? undefined : reply} onCite={archived ? undefined : cite} accent={settings?.accent ?? "bot"} onAsk={archived ? undefined : askAboutFile} />
@@ -275,7 +280,7 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
             if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
           }}
           className="absolute bottom-28 left-1/2 z-10 grid size-8 -translate-x-1/2 place-items-center rounded-full border border-line bg-elevated shadow-[var(--shadow-pop)]"
-          aria-label="Scroll to latest"
+          aria-label={m(msg("Scroll to latest"))}
         >
           <ArrowDown size={15} />
         </button>
@@ -283,7 +288,7 @@ export function Chat({ bot, threadId = bot.mainThreadId, onBack, embedded = fals
 
       {threadId && !embedded && <SideChatPill parentThreadId={threadId} />}
       {voiceChat && threadId && <VoiceDock bot={identity === bot ? bot : { ...bot, ...identity }} threadId={threadId} observation={voiceObservation} onEnd={() => setVoiceChat(false)} />}
-      {archived ? <div className="shrink-0 px-5 py-5 text-center text-[13px] text-muted">Archived Bot · This conversation is read-only.</div> : <Composer key={threadId ?? bot.slug} bot={bot} threadId={threadId} citeTo={citeTo} working={working} embedded={embedded} offline={offline} inVoiceChat={voiceChat} onVoiceChat={async () => {
+      {archived ? <div className="shrink-0 px-5 py-5 text-center text-[13px] text-muted">{m(msg("Archived Bot · This conversation is read-only."))}</div> : <Composer key={threadId ?? bot.slug} bot={bot} threadId={threadId} citeTo={citeTo} working={working} embedded={embedded} offline={offline} inVoiceChat={voiceChat} onVoiceChat={async () => {
         if (!threadId || !voiceChatSupported()) return;
         const problem = await requestMicrophone();
         if (problem) toast(problem); else setVoiceChat(true);
@@ -318,7 +323,7 @@ function EntryView({ entry, prev, bot, threadId, onOpenFile, onReply, onCite, ac
     case "model-switch":
       return <p className="chat-model-switch">{entry.text}</p>;
     case "voice-call":
-      return <p className="chat-voice-call"><AudioLines size={16} aria-hidden="true" />Voice chat <span>· {duration(entry.seconds)}</span></p>;
+      return <p className="chat-voice-call"><AudioLines size={16} aria-hidden="true" />{m(msg("Voice chat"))} <span>· {duration(entry.seconds)}</span></p>;
     case "bot-event":
       return <BotEvent direction={entry.direction} bots={entry.bots} />;
     case "user":
@@ -402,12 +407,13 @@ export function BotBubble({ text, threadId, itemId, runId, onReply, onCite }: { 
 }
 
 const MessageContent = memo(function MessageContent({ text }: { text: string }) {
+  const { locale } = useI18n();
   const workspace = useContext(WorkspaceFileContext);
   const bots = useApp((s) => s.bots);
   // Bot polling replaces objects even when names have not changed. Markdown
   // parsing depends on those names, not on labels, run status or timestamps.
   const referencesKey = JSON.stringify(Object.values(bots).map((b) => ({ slug: b.slug, name: b.name })));
-  return useMemo(() => <RichMarkdown bots={Object.values(bots).map((b) => ({ slug: b.slug, name: b.name }))} components={{ a: MessageLink, p: MessageParagraph, img: WorkspaceMessageImage }} urlTransform={(url) => parseThreadLink(url) || url.startsWith("bot:") || (workspace && workspaceLinkPath(url, workspace.workspaceRoot, workspace.fromPath)) ? url : defaultUrlTransform(url)}>{text}</RichMarkdown>, [text, referencesKey, workspace]);
+  return useMemo(() => <RichMarkdown bots={Object.values(bots).map((b) => ({ slug: b.slug, name: b.name }))} components={{ a: MessageLink, p: MessageParagraph, img: WorkspaceMessageImage }} urlTransform={(url) => parseThreadLink(url) || url.startsWith("bot:") || (workspace && workspaceLinkPath(url, workspace.workspaceRoot, workspace.fromPath)) ? url : defaultUrlTransform(url)}>{text}</RichMarkdown>, [text, referencesKey, workspace, locale]);
 });
 
 /** Inside a Bot message: the files its stack draws under the text. */
@@ -448,9 +454,9 @@ function MessageLink({ href, children }: { href?: string; children?: React.React
     const host = selectedBot && reference.environmentId ? selectedBot : null;
     if (host && reference.environmentId) {
       const key = threadKey({ environmentId: reference.environmentId, threadId: reference.threadId });
-      return <a className="md-link inline-flex items-baseline gap-1" href={`?environment=${encodeURIComponent(reference.environmentId)}&thread=${encodeURIComponent(reference.threadId)}`} onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); selectThread(host, key); } }}>{typeof children === "string" && children.startsWith("t3-thread:") ? "Open thread" : children}<MachineBadge environmentId={reference.environmentId} className="self-center" /></a>;
+      return <a className="md-link inline-flex items-baseline gap-1" href={`?environment=${encodeURIComponent(reference.environmentId)}&thread=${encodeURIComponent(reference.threadId)}`} onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); selectThread(host, key); } }}>{typeof children === "string" && children.startsWith("t3-thread:") ? m(msg("Open thread")) : children}<MachineBadge environmentId={reference.environmentId} className="self-center" /></a>;
     }
-    return <a className="md-link" href={reference.environmentId ? threadLink({ kind: "remote", ...reference, environmentId: reference.environmentId, label: "T3 Code" }) : undefined} target="_blank" rel="noreferrer">{typeof children === "string" && children.startsWith("t3-thread:") ? "Open thread" : children}</a>;
+    return <a className="md-link" href={reference.environmentId ? threadLink({ kind: "remote", ...reference, environmentId: reference.environmentId, label: "T3 Code" }) : undefined} target="_blank" rel="noreferrer">{typeof children === "string" && children.startsWith("t3-thread:") ? m(msg("Open thread")) : children}</a>;
   }
   if (href?.startsWith("bot:")) return <>{children}</>;
   const boardItem = href && projectsOn ? parseItemLink(href) : null;
@@ -478,7 +484,7 @@ function AttachmentList({ attachments, align, onAsk }: { attachments: unknown[];
 
 /** What the agent is doing right now, shown under its name. Quiet states show nothing. */
 function statusLine(status: string) {
-  return status === "working" ? "Working…" : status === "waiting" ? "Waiting for you" : status === "failed" ? "Something went wrong" : "";
+  return status === "working" ? m(msg("Working…")) : status === "waiting" ? m(msg("Waiting for you")) : status === "failed" ? m(msg("Something went wrong")) : "";
 }
 
 // ---------- composer ----------
@@ -513,7 +519,7 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
   const sideChatsOn = useApp((s) => !embedded && s.runtimeFeatures.sideChats && canStartSideChat(threadId ? s.threads[threadId] : null));
   const submitSide = async (prompt: string) => {
     if (!threadId) return;
-    if (atts.length) return toast("Side chats can't take attachments yet");
+    if (atts.length) return toast(m(msg("Side chats can't take attachments yet")));
     const saved = text;
     setText("");
     if (!await startSideChat(bot, threadId, prompt) && !draft.getSnapshot().text) setText(saved);
@@ -523,11 +529,11 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
   const startFresh = () => { setFresh(true); ta.current?.focus({ preventScroll: true }); };
   // The screen's own lines in the composer's menu; the files belong to the shared component.
   const composerActions: ComposerAction[] = [
-    ...(sideChatsOn ? [{ key: "side-chat", label: "Side chat", icon: MessageCircle, onSelect: () => void startSideChat(bot, threadId!) }] : []),
-    ...(freshOn && !fresh ? [{ key: "start-fresh", label: "Start fresh", icon: Eraser, onSelect: startFresh }] : []),
+    ...(sideChatsOn ? [{ key: "side-chat", label: m(msg("Side chat")), icon: MessageCircle, onSelect: () => void startSideChat(bot, threadId!) }] : []),
+    ...(freshOn && !fresh ? [{ key: "start-fresh", label: m(msg("Start fresh")), icon: Eraser, onSelect: startFresh }] : []),
   ];
   const clearCommand = () => {
-    if (!freshOn) return toast(embedded ? "Side chats can't start fresh" : "Starting fresh needs a newer T3 Code");
+    if (!freshOn) return toast(embedded ? m(msg("Side chats can't start fresh")) : m(msg("Starting fresh needs a newer T3 Code")));
     setText("");
     startFresh();
   };
@@ -636,15 +642,15 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
     // A hosted model (OpenAI or Gemini), when chosen in Settings, wins over the browser and T3.
     const cloud = globalThis.MediaRecorder ? await cloudTranscription().catch(() => null) : null;
     if (cloud?.provider === "openai") return dictateLive(currentLang);
-    if (cloud?.provider) return dictateRecorded(currentLang, (pcm) => transcribeInCloud(pcm, currentLang), `${PROVIDER_LABELS[cloud.provider]} couldn't transcribe that.`);
+    if (cloud?.provider) return dictateRecorded(currentLang, (pcm) => transcribeInCloud(pcm, currentLang), m(msg("{provider} couldn't transcribe that.", { provider: PROVIDER_LABELS[cloud.provider] })));
     const engine = dictationEngine({ browser: !!SR, t3: t3Voice && !!globalThis.MediaRecorder, preferT3: readVoiceSettings().t3 });
-    if (!engine) return toast("Voice input isn't available in this browser");
+    if (!engine) return toast(m(msg("Voice input isn't available in this browser")));
     if (engine === "t3") {
       const language = speechLanguage(currentLang);
       const problem = await speechStatus().then((status) => speechProblem(status, language), () => "Couldn't reach T3 Code's transcription.");
       if (!problem) return dictateRecorded(currentLang, (pcm) => transcribe(pcm, language), "T3 Code couldn't transcribe that.");
       if (!SR) return toast(problem);
-      toast(`${problem} Using the browser's voice input.`);
+      toast(m(msg("{problem} Using the browser's voice input.", { problem })));
     }
     const problem = await requestMicrophone();
     if (problem) return toast(problem);
@@ -675,9 +681,9 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
     };
     rec.onerror = (ev: any) => {
       if (ev.error !== "no-speech" && ev.error !== "aborted") {
-        toast(`Voice input error: ${ev.error}`);
+        toast(m(msg("Voice input error: {error}", { error: ev.error })));
       } else if (ev.error === "no-speech" && !accumulated) {
-        toast(`Didn't hear anything (${currentLang})`);
+        toast(m(msg("Didn't hear anything ({language})", { language: currentLang })));
       }
     };
     rec.onend = () => {
@@ -690,7 +696,7 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
     } catch (e: any) {
       setListening(false);
       activeRec.current = null;
-      toast(`Could not start voice input: ${e?.message || e}`);
+      toast(m(msg("Could not start voice input: {error}", { error: String(e?.message || e) })));
     }
   };
 
@@ -718,13 +724,13 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
           target.setText(written);
         },
         onError: (message) => toast(message),
-        onLimit: () => toast("Dictation stopped after 5 minutes."),
+        onLimit: () => toast(m(msg("Dictation stopped after 5 minutes."))),
         onEnd: () => {
           if (activeRec.current === handle) activeRec.current = null;
           if (mounted.current) { setListening(false); setTranscribing(false); }
         },
       });
-    } catch (e: any) { return toast(`Could not start voice input: ${e?.message || e}`); }
+    } catch (e: any) { return toast(m(msg("Could not start voice input: {error}", { error: String(e?.message || e) }))); }
     if (!mounted.current) return session.cancel();
     activeRec.current = handle;
     setListening(true);
@@ -744,9 +750,9 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
       setTranscribing(true);
       try {
         const pcm = await recording!.stop();
-        if (pcm.length < SPEECH_SAMPLE_RATE / 4) return toast(`Didn't hear anything (${currentLang})`);
+        if (pcm.length < SPEECH_SAMPLE_RATE / 4) return toast(m(msg("Didn't hear anything ({language})", { language: currentLang })));
         const spoken = await transcribeRecording(pcm);
-        if (!spoken) return toast(`Didn't hear anything (${currentLang})`);
+        if (!spoken) return toast(m(msg("Didn't hear anything ({language})", { language: currentLang })));
         target.setText(appendDictation(target.getSnapshot().text, spoken, currentLang));
       } catch (e: any) {
         toast(e?.message || failure);
@@ -755,7 +761,7 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
     const handle = { stop: () => void finish(), abort: () => { finished = true; recording?.cancel(); } };
     let recording: Recording | null = null;
     try { recording = await startRecording(() => void finish()); }
-    catch (e: any) { return toast(`Could not start voice input: ${e?.message || e}`); }
+    catch (e: any) { return toast(m(msg("Could not start voice input: {error}", { error: String(e?.message || e) }))); }
     if (!mounted.current) return recording.cancel();
     activeRec.current = handle;
     setListening(true);
@@ -782,24 +788,24 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
             />
           )}
           <div className="px-3"><WorkFeedback action={specialSend} /></div>
-          {sending && <p role="status" className="px-3 text-[12px] text-muted">Sending…</p>}
+          {sending && <p role="status" className="px-3 text-[12px] text-muted">{m(msg("Sending…"))}</p>}
           {failed.map((message) => (
-            <div key={message.id} role="group" aria-label="Unsent message" className="min-w-0 border-b border-line px-3 py-2 text-[12.5px]">
-              <p className="text-danger">Delivery not confirmed</p>
+            <div key={message.id} role="group" aria-label={m(msg("Unsent message"))} className="min-w-0 border-b border-line px-3 py-2 text-[12.5px]">
+              <p className="text-danger">{m(msg("Delivery not confirmed"))}</p>
               <p className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words">{parseReply(message.text).text}</p>
               {message.attachments.map((attachment) => <p key={attachment.id} className="truncate">{attachment.name}</p>)}
               <div className="flex flex-wrap gap-3 pt-1">
-                <button disabled={sending} onClick={() => draft.retry(message.id)} aria-label="Retry failed message" className="hover:underline disabled:opacity-50">Retry</button>
-                <button disabled={sending || !!text || atts.length > 0} onClick={() => draft.restore(message.id)} aria-label="Edit failed message" className="hover:underline disabled:opacity-50">Edit{(text || atts.length > 0) ? " (clear draft first)" : ""}</button>
-                <button onClick={() => draft.discard(message.id)} aria-label="Discard failed message" className="text-muted hover:underline">Discard</button>
+                <button disabled={sending} onClick={() => draft.retry(message.id)} aria-label={m(msg("Retry failed message"))} className="hover:underline disabled:opacity-50">{m(msg("Retry"))}</button>
+                <button disabled={sending || !!text || atts.length > 0} onClick={() => draft.restore(message.id)} aria-label={m(msg("Edit failed message"))} className="hover:underline disabled:opacity-50">{(text || atts.length > 0) ? m(msg("Edit (clear draft first)")) : m(msg("Edit"))}</button>
+                <button onClick={() => draft.discard(message.id)} aria-label={m(msg("Discard failed message"))} className="text-muted hover:underline">{m(msg("Discard"))}</button>
               </div>
             </div>
           ))}
           <PendingAttachments items={atts} onRemove={draft.removeAttachment} />
-          {fresh && freshOn && <div className="composer-reply composer-fresh" role="status"><span>Your next message starts a fresh session. {bot.name} won't see earlier messages, only its memory and files.</span><button type="button" aria-label="Keep the current session" title="Keep the current session" onClick={() => setFresh(false)}><X size={16} aria-hidden="true" /></button></div>}
-          {replyTo && <div className="composer-reply"><span title={replyTo}>{replyLabel(replyTo)}</span><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><X size={16} aria-hidden="true" /></button></div>}
+          {fresh && freshOn && <div className="composer-reply composer-fresh" role="status"><span>{m(msg("Your next message starts a fresh session. {name} won't see earlier messages, only its memory and files.", { name: bot.name }))}</span><button type="button" aria-label={m(msg("Keep the current session"))} title={m(msg("Keep the current session"))} onClick={() => setFresh(false)}><X size={16} aria-hidden="true" /></button></div>}
+          {replyTo && <div className="composer-reply"><span title={replyTo}>{replyLabel(replyTo)}</span><button type="button" aria-label={m(msg("Cancel reply"))} onClick={() => setReply(null)}><X size={16} aria-hidden="true" /></button></div>}
           {offline && (
-            <p className="composer-offline px-3 pt-1.5 text-[11.5px] text-muted">You're offline. Your draft is kept here until the connection is back.</p>
+            <p className="composer-offline px-3 pt-1.5 text-[11.5px] text-muted">{m(msg("You're offline. Your draft is kept here until the connection is back."))}</p>
           )}
           <div className="composer-controls flex items-end gap-1.5 p-1.5" data-expanded={replying}>
             <ComposerActions mobile={mobile} onFiles={addFiles} actions={composerActions} resetKey={`${bot.slug}:${threadId ?? ""}`} />
@@ -882,14 +888,14 @@ function Composer({ bot, threadId, citeTo, working, embedded, offline, inVoiceCh
                   submit();
                 }
               }}
-              placeholder={embedded ? "Ask on the side" : `Ask ${bot.name}`}
+              placeholder={embedded ? m(msg("Ask on the side")) : m(msg("Ask {name}", { name: bot.name }))}
               className="scroll-thin max-h-[120px] min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-[7px] text-[14px] leading-[22px] outline-none placeholder:text-faint"
             />
-            {!inVoiceChat && <IconButton onClick={dictate} aria-pressed={listening} aria-busy={transcribing} disabled={transcribing} className={clsx("composer-dictate size-9", listening ? "bg-danger text-white hover:bg-danger hover:text-white animate-pulse" : "bg-hover text-muted")} title={transcribing ? "Transcribing…" : "Start voice input"} aria-label={transcribing ? "Transcribing" : `Start voice input (${voiceLang(settings)})`}>
+            {!inVoiceChat && <IconButton onClick={dictate} aria-pressed={listening} aria-busy={transcribing} disabled={transcribing} className={clsx("composer-dictate size-9", listening ? "bg-danger text-white hover:bg-danger hover:text-white animate-pulse" : "bg-hover text-muted")} title={transcribing ? m(msg("Transcribing…")) : m(msg("Start voice input"))} aria-label={transcribing ? m(msg("Transcribing")) : m(msg("Start voice input ({language})", { language: voiceLang(settings) }))}>
               {transcribing ? <Spinner /> : <Mic size={16} />}
             </IconButton>}
             {threadId && <ComposerRunAction threadId={threadId} working={working} hasDraft={!!text.trim() || atts.length > 0} inVoiceChat={inVoiceChat || embedded} onVoiceChat={onVoiceChat} />}
-            {(text.trim() || atts.length > 0) && <IconButton onClick={submit} disabled={offline || sending || specialSend.disabled || atts.some((item) => item.state === "uploading")} className="size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title={offline ? "You're offline. Reconnect to send." : "Send"}>
+            {(text.trim() || atts.length > 0) && <IconButton onClick={submit} disabled={offline || sending || specialSend.disabled || atts.some((item) => item.state === "uploading")} className="size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title={offline ? m(msg("You're offline. Reconnect to send.")) : m(msg("Send"))}>
               <ArrowUp size={17} />
             </IconButton>}
           </div>
@@ -907,7 +913,7 @@ function ComposerRunAction({ threadId, working, hasDraft, inVoiceChat, onVoiceCh
   const running = working || !!shell?.activeRunId || !!activeWork(state) || state.background || !!shell?.pendingRuntimeRequest || ["preparing", "starting", "running", "waiting"].includes(status ?? "");
   if (running) return <StopAllButton threadId={threadId} />;
   if (hasDraft || inVoiceChat) return null;
-  return <IconButton onClick={onVoiceChat} className="size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title="Start voice chat"><AudioLines size={17} /></IconButton>;
+  return <IconButton onClick={onVoiceChat} className="composer-voice-chat size-9 bg-pill text-pill-fg hover:bg-pill hover:text-pill-fg hover:opacity-90" title={m(msg("Start voice chat"))}><AudioLines size={17} /></IconButton>;
 }
 
 // ---------- file viewer ----------
@@ -915,6 +921,6 @@ function FileViewer({ bot, threadId, path, onClose, onOpenFile, onAsk }: { bot: 
   const validated = workspaceFilePath(path);
   const ask = validated && onAsk ? (text: string) => onAsk(validated.split("/").at(-1) ?? validated, text, validated) : undefined;
   return <WorkspaceFileContext value={{ workspaceRoot: bot.workspaceRoot, threadId, fromPath: validated ?? undefined, openFile: onOpenFile }}>
-    <WorkspaceResourceViewer key={path} resource={threadId && validated ? { _tag: "workspace-file", threadId, path: validated } : null} title={validated ?? "File unavailable"} onClose={onClose} onAsk={ask} renderText={(content) => /\.md$/i.test(path) ? <MessageContent text={content} /> : <pre className="whitespace-pre-wrap">{content}</pre>} />
+    <WorkspaceResourceViewer key={path} resource={threadId && validated ? { _tag: "workspace-file", threadId, path: validated } : null} title={validated ?? m(msg("File unavailable"))} onClose={onClose} onAsk={ask} renderText={(content) => /\.md$/i.test(path) ? <MessageContent text={content} /> : <pre className="whitespace-pre-wrap">{content}</pre>} />
   </WorkspaceFileContext>;
 }

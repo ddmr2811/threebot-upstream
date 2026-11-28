@@ -2,6 +2,9 @@ import { memo } from "react";
 import clsx from "clsx";
 import { Avatar } from "./Avatar";
 import type { MentionBot } from "../lib/mentionMenu";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { useI18n } from "../i18n/runtime";
 
 export interface MentionMenuProps {
   bots: MentionBot[];
@@ -22,16 +25,17 @@ export const MentionMenu = memo(function MentionMenu({
   hint,
   id,
 }: MentionMenuProps) {
+  useI18n();
   return (
     <div
       id={id}
       role="listbox"
-      aria-label="Bot suggestions"
+      aria-label={m(msg("Bot suggestions"))}
       className="pop-in scroll-thin absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[240px] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-[var(--shadow-pop)]"
     >
       {bots.length === 0 ? (
         <div className="px-3 py-2 text-[13px] text-muted select-none" role="status">
-          No Bots match
+          {m(msg("No Bots match"))}
         </div>
       ) : (
         bots.map((bot, index) => {

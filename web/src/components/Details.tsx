@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { ArrowLeft, Brain, ChevronsRight, ChevronLeft, ChevronRight, CircleUser, Clock, FileText, Folder, Library as LibraryIcon, Monitor, Play, Plus, Trash2 } from "lucide-react";
 import { ModelLabel, ModelPicker, modelDisplayName } from "./ModelPicker";
-import { CodingWorkRows } from "./MachinesPane";
+import { CodingWorkRows, machineName } from "./MachinesPane";
 import { t3 } from "../lib/t3";
-import { Avatar } from "./Avatar";
+import { Avatar, roleLabel } from "./Avatar";
 import { botRole } from "../lib/botRoles";
 import { Library } from "./Library";
 import { MemoryTab } from "./Memory";
@@ -27,6 +27,8 @@ import { pushDeviceStatus, type PushDeviceStatus } from "../lib/push";
 import "./routines.css";
 import { anyAlert, effectiveAlerts, routineOwner, routinePlace, taskForBot } from "../lib/routineAlerts";
 import { changeRoutineEnabled, changeRoutineFreshSession, chatModelFrom, copyWebhookUrl, displayTimezone, moveRoutineToChat, removeRoutine, routineDate, routineDestination, routineHistory, scheduleText, setRoutineModel, testRoutine, threadMode } from "../lib/routines";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 export { scheduleText } from "../lib/routines";
 
 /**
@@ -35,11 +37,11 @@ export { scheduleText } from "../lib/routines";
  * clickable without a hidden carousel (see `.details-tabs` in index.css).
  */
 const DETAILS_TABS = [
-  { id: "details", label: "Details", icon: CircleUser },
-  { id: "instructions", label: "Instructions", icon: FileText },
-  { id: "library", label: "Library", icon: LibraryIcon },
-  { id: "computer", label: "Computer", icon: Monitor },
-  { id: "memory", label: "Memory", icon: Brain },
+  { id: "details", label: msg("Details"), icon: CircleUser },
+  { id: "instructions", label: msg("Instructions"), icon: FileText },
+  { id: "library", label: msg("Library"), icon: LibraryIcon },
+  { id: "computer", label: msg("Computer"), icon: Monitor },
+  { id: "memory", label: msg("Memory"), icon: Brain },
 ] as const;
 
 export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }) {
@@ -117,18 +119,18 @@ export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }
   const role = !archived && threadId === bot.mainThreadId ? botRole(bot) : null;
 
   return (
-    <aside className={clsx("bot-details flex h-full shrink-0 flex-col border-l border-line bg-details", (showRoutines || openRoutine) && "routine-page")} style={{ width }} aria-label="Conversation details">
+    <aside className={clsx("bot-details flex h-full shrink-0 flex-col border-l border-line bg-details", (showRoutines || openRoutine) && "routine-page")} style={{ width }} aria-label={m(msg("Conversation details"))}>
       <div className="details-header flex h-[52px] shrink-0 items-center justify-end px-3">
-        <IconButton onClick={() => { if (openRoutine) { setRoutine(null); return; } if (tab !== "details" || showRoutines) { useApp.setState({ detailsTab: "details" }); setShowRoutines(false); } else setDetailsOpen(false); }} title="Back" aria-label="Back" className="details-back mr-auto hidden"><ChevronLeft size={20} /></IconButton>
-        <span className="details-page-title hidden flex-1 text-center text-[17px] font-medium">{openRoutine ? "Routine" : tab === "library" ? "Library" : tab === "computer" ? "Computer" : tab === "memory" ? "Memory" : tab === "instructions" ? "Instructions" : showRoutines ? "Routines" : ""}</span>
-        <IconButton onClick={() => setDetailsOpen(false)} title="Hide details" className="details-close"><ChevronsRight size={16} /></IconButton>
+        <IconButton onClick={() => { if (openRoutine) { setRoutine(null); return; } if (tab !== "details" || showRoutines) { useApp.setState({ detailsTab: "details" }); setShowRoutines(false); } else setDetailsOpen(false); }} title={m(msg("Back"))} aria-label={m(msg("Back"))} className="details-back mr-auto hidden"><ChevronLeft size={20} /></IconButton>
+        <span className="details-page-title hidden flex-1 text-center text-[17px] font-medium">{openRoutine ? m(msg("Routine")) : tab === "library" ? m(msg("Library")) : tab === "computer" ? m(msg("Computer")) : tab === "memory" ? m(msg("Memory")) : tab === "instructions" ? m(msg("Instructions")) : showRoutines ? m(msg("Routines")) : ""}</span>
+        <IconButton onClick={() => setDetailsOpen(false)} title={m(msg("Hide details"))} className="details-close"><ChevronsRight size={16} /></IconButton>
       </div>
       {openRoutine ? (
         <RoutineDetail key={`routine-detail:${openRoutine.id}`} bot={bot} task={openRoutine} onBack={() => setRoutine(null)} onEdit={() => routineChat(`Edit your routine: ${openRoutine.title}`)} />
       ) : (
         <div className="details-content scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           <div className={clsx("details-profile flex flex-col items-center pt-1 pb-4", (tab !== "details" || showRoutines) && "details-profile-mobile-hidden")}>
-            <button disabled={archived || threadId !== bot.mainThreadId} onClick={() => setPicker(true)} title="Change avatar" className="rounded-full transition-transform enabled:hover:scale-105">
+            <button disabled={archived || threadId !== bot.mainThreadId} onClick={() => setPicker(true)} title={m(msg("Change avatar"))} className="rounded-full transition-transform enabled:hover:scale-105">
               <Avatar shape={identity.shape} color={identity.color} material={identity.material} picture={identity.avatarImage} size={88} role={role} />
             </button>
             {editing === "name" ? (
@@ -138,19 +140,19 @@ export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }
                 {identity.name}
               </button>
             )}
-            {role && <span className="mt-1 rounded-full bg-pill-soft px-2 py-0.5 text-[11px] text-muted">{role}</span>}
-            {threadId && threads[threadId] && <p className="mt-1 text-[12px] text-muted">{subagentStatus(botThreadStatus(bot, threadId))}{!mainSettledByBeta && threads[threadId]?.settledOverride === "settled" ? " · Settled" : ""}</p>}
+            {role && <span className="mt-1 rounded-full bg-pill-soft px-2 py-0.5 text-[11px] text-muted">{roleLabel(role)}</span>}
+            {threadId && threads[threadId] && <p className="mt-1 text-[12px] text-muted">{subagentStatus(botThreadStatus(bot, threadId))}{!mainSettledByBeta && threads[threadId]?.settledOverride === "settled" ? m(msg(" · Settled")) : ""}</p>}
             {editing === "label" ? (
-              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} placeholder="Add a label" className="mt-1 w-full bg-transparent text-center text-[13px] text-muted outline-none" />
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} placeholder={m(msg("Add a label"))} className="mt-1 w-full bg-transparent text-center text-[13px] text-muted outline-none" />
             ) : (
               <button disabled={archived} onClick={() => { setEditing("label"); setDraft(bot.label ?? ""); }} className="mt-0.5 rounded-lg px-2 text-[13px] text-muted enabled:hover:bg-hover">
-                {archived ? "Archived Bot" : bot.label || "Add a label"}
+                {archived ? m(msg("Archived Bot")) : bot.label || m(msg("Add a label"))}
               </button>
             )}
-            {!archived && threadId === bot.mainThreadId && <Pill variant="soft" className="profile-edit mt-3 hidden" onClick={() => openDialog({ kind: "rename-bot", slug: bot.slug })}>Edit</Pill>}
+            {!archived && threadId === bot.mainThreadId && <Pill variant="soft" className="profile-edit mt-3 hidden" onClick={() => openDialog({ kind: "rename-bot", slug: bot.slug })}>{m(msg("Edit"))}</Pill>}
           </div>
 
-          <div className="details-tabs mb-4 flex justify-center gap-1" role="tablist" aria-label="Bot details sections">
+          <div className="details-tabs mb-4 flex justify-center gap-1" role="tablist" aria-label={m(msg("Bot details sections"))}>
             {tabs.map((entry, index) => {
               const Icon = entry.icon;
               return (
@@ -163,13 +165,13 @@ export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }
                   aria-selected={tab === entry.id}
                   aria-controls={`details-panel-${entry.id}`}
                   tabIndex={tab === entry.id ? 0 : -1}
-                  title={entry.label}
+                  title={m(entry.label)}
                   onClick={() => useApp.setState({ detailsTab: entry.id })}
                   onKeyDown={(event) => onTabKeyDown(event, index)}
                   className={clsx("details-tab inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px]", tab === entry.id ? "bg-active text-fg" : "text-muted hover:text-fg")}
                 >
                   <Icon size={14} className="details-tab-icon" />
-                  <span className="details-tab-label">{entry.label}</span>
+                  <span className="details-tab-label">{m(entry.label)}</span>
                 </button>
               );
             })}
@@ -178,11 +180,11 @@ export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }
           <div role="tabpanel" id={`details-panel-${tab}`} aria-labelledby={`details-tab-${tab}`}>
           {tab === "details" && <>
             {!showRoutines && <div className="profile-actions mb-6 hidden overflow-hidden rounded-[20px] bg-card px-4">
-              <ProfileAction icon={<Clock size={20} />} label="Routines" detail={`${tasks.filter((t) => t.enabled).length} on`} onClick={() => setShowRoutines(true)} />
-              <ProfileAction icon={<FileText size={20} />} label="Instructions" onClick={() => useApp.setState({ detailsTab: "instructions" })} />
-              <ProfileAction icon={<Brain size={20} />} label="Memory" onClick={() => useApp.setState({ detailsTab: "memory" })} />
-              <ProfileAction icon={<LibraryIcon size={20} />} label="Library" onClick={() => useApp.setState({ detailsTab: "library" })} />
-              <ProfileAction icon={<Monitor size={20} />} label="Computer" detail={botStatus(bot) === "working" ? "Working" : "Idle"} onClick={() => useApp.setState({ detailsTab: "computer" })} />
+              <ProfileAction icon={<Clock size={20} />} label={m(msg("Routines"))} detail={m(msg("{count} on", { count: tasks.filter((t) => t.enabled).length }))} onClick={() => setShowRoutines(true)} />
+              <ProfileAction icon={<FileText size={20} />} label={m(msg("Instructions"))} onClick={() => useApp.setState({ detailsTab: "instructions" })} />
+              <ProfileAction icon={<Brain size={20} />} label={m(msg("Memory"))} onClick={() => useApp.setState({ detailsTab: "memory" })} />
+              <ProfileAction icon={<LibraryIcon size={20} />} label={m(msg("Library"))} onClick={() => useApp.setState({ detailsTab: "library" })} />
+              <ProfileAction icon={<Monitor size={20} />} label={m(msg("Computer"))} detail={botStatus(bot) === "working" ? m(msg("Working")) : m(msg("Idle"))} onClick={() => useApp.setState({ detailsTab: "computer" })} />
             </div>}
             {!showRoutines && !archived && <ModelSection bot={bot} threadId={threadId} />}
             {!showRoutines && !archived && <ConnectedAppsSection bot={bot} />}
@@ -190,7 +192,7 @@ export function Details({ bot, threadId }: { bot: Bot; threadId: string | null }
             {!showRoutines && !archived && <BotUsageLine bot={bot} />}
             {!showRoutines && threadId && <ThreadFamily bot={bot} threadId={threadId} />}
             {!showRoutines && threadId && <SideChatList parentThreadId={threadId} />}
-            {threadId && threadId !== bot.mainThreadId && bot.mainThreadId && <Pill variant="soft" className="mb-4" onClick={() => bot.mainThreadId && selectThread(bot, bot.mainThreadId)}>Back to {bot.name}</Pill>}
+            {threadId && threadId !== bot.mainThreadId && bot.mainThreadId && <Pill variant="soft" className="mb-4" onClick={() => bot.mainThreadId && selectThread(bot, bot.mainThreadId)}>{m(msg("Back to {name}", { name: bot.name }))}</Pill>}
             {!archived && <div className={showRoutines ? "" : "profile-routines"}><DetailsTab bot={bot} tasks={tasks} onOpenRoutine={setRoutine} onCreate={() => routineChat("Set up a routine")} routinesOnly={showRoutines} /></div>}
           </>}
           {tab === "library" && <Library bot={bot} />}
@@ -217,21 +219,21 @@ function ConnectedAppsSection({ bot }: { bot: Bot }) {
     if (busy) return;
     setBusy(true);
     try { await updateBot(bot.slug, { executorApproval: on ? "automatic" : "ask" }); }
-    catch (error) { toast(error instanceof Error ? error.message : "Couldn't change app approval"); }
+    catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't change app approval"))); }
     finally { setBusy(false); }
   };
-  return <div className="details-connected-apps"><Section title="Connected apps">
+  return <div className="details-connected-apps"><Section title={m(msg("Connected apps"))}>
     <div className="rounded-2xl bg-card px-3.5 py-3">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div id={titleId} className="text-[17px]">Automatic app approval</div>
-          <p id={noteId} className="mt-1 text-[12px] leading-relaxed text-muted">Applies to new sessions. T3 permissions still decide what this Bot may run.</p>
+          <div id={titleId} className="text-[17px]">{m(msg("Automatic app approval"))}</div>
+          <p id={noteId} className="mt-1 text-[12px] leading-relaxed text-muted">{m(msg("Applies to new sessions. T3 permissions still decide what this Bot may run."))}</p>
         </div>
         <Switch checked={automatic} onChange={(on) => void change(on)} labelledBy={titleId} describedBy={noteId} busy={busy} disabled={busy} />
       </div>
       <p className={`mt-3 text-[13px] leading-relaxed ${automatic ? "text-attention" : "text-muted"}`}>{automatic
-        ? `Executor approves every connected app write for ${bot.name}, without asking. All apps, not one tool.`
-        : `Executor asks before writing to an app. ${bot.name} relays the request to you; one it doesn't relay expires after 15 minutes.`}</p>
+        ? m(msg("Executor approves every connected app write for {bot}, without asking. All apps, not one tool.", { bot: bot.name }))
+        : m(msg("Executor asks before writing to an app. {bot} relays the request to you; one it doesn't relay expires after 15 minutes.", { bot: bot.name }))}</p>
     </div>
   </Section></div>;
 }
@@ -243,8 +245,8 @@ function ModelSection({ bot, threadId }: { bot: Bot; threadId: string | null }) 
   const model = threadId === bot.mainThreadId ? chatModelFrom(bot, shell, project) : shell?.modelSelection ?? project?.defaultModelSelection ?? null;
   const change = (selection: ModelSelection) => (threadId && threadId !== bot.mainThreadId
     ? t3.dispatch({ type: "thread.model-selection.set", threadId, modelSelection: selection })
-    : setBotModel(bot.slug, selection)).catch((error: unknown) => toast(error instanceof Error ? error.message : "Couldn't change the model"));
-  return <div className="details-model"><Section title="Model"><div className="flex min-h-11 items-center rounded-2xl bg-card px-2.5 py-1.5"><ModelPicker value={model} onChange={change} /></div></Section></div>;
+    : setBotModel(bot.slug, selection)).catch((error: unknown) => toast(error instanceof Error ? error.message : m(msg("Couldn't change the model"))));
+  return <div className="details-model"><Section title={m(msg("Model"))}><div className="flex min-h-11 items-center rounded-2xl bg-card px-2.5 py-1.5"><ModelPicker value={model} onChange={change} /></div></Section></div>;
 }
 
 /** This Bot's own "Where coding work runs", over the default in Settings → Machines. Shown once other machines exist. */
@@ -252,8 +254,8 @@ function CodingWorkSection({ bot }: { bot: Bot }) {
   const machines = useApp((s) => s.machines);
   const global = useApp((s) => s.settings?.codingWork ?? null);
   if (!machines || machines.length < 2) return null;
-  const inherit = `Default (${global?.preferred?.label ?? "This machine"})`;
-  return <div className="details-coding-work"><Section title="Where coding work runs"><div className="overflow-hidden rounded-2xl bg-card">
+  const inherit = m(msg("Default ({machine})", { machine: global?.preferred ? machineName(global.preferred) : m(msg("This machine")) }));
+  return <div className="details-coding-work"><Section title={m(msg("Where coding work runs"))}><div className="overflow-hidden rounded-2xl bg-card">
     <CodingWorkRows value={bot.codingWork ?? null} machines={machines} inherit={inherit}
       onChange={(codingWork) => void updateBot(bot.slug, { codingWork })} />
   </div></Section></div>;
@@ -270,7 +272,7 @@ function BotUsageLine({ bot }: { bot: Bot }) {
     return () => { live = false; };
   }, [bot.slug]);
   if (total === null) return null;
-  return <div className="details-usage mb-5"><Section title="Usage">
+  return <div className="details-usage mb-5"><Section title={m(msg("Usage"))}>
     <button onClick={() => { useApp.setState({ settingsPane: "usage" }); openDialog("settings"); }} className="flex min-h-11 w-full items-center rounded-2xl bg-card px-3.5 text-left text-[13px] text-muted enabled:hover:text-fg">
       {formatTokens(total)} tokens this week
     </button>
@@ -303,9 +305,9 @@ function ProfileAction({ icon, label, detail, onClick }: { icon: React.ReactNode
 function DetailsTab({ bot, tasks, onOpenRoutine, onCreate, routinesOnly }: { bot: Bot; tasks: ScheduledTask[]; onOpenRoutine: (id: string) => void; onCreate: () => void; routinesOnly: boolean }) {
   return (
     <>
-      <div className={routinesOnly ? "" : "routine-section"}><Section title={routinesOnly ? "" : "Routines"} action={<button onClick={onCreate} disabled={!bot.projectId} aria-label="New routine" className="flex min-h-9 items-center gap-1 text-fg disabled:opacity-40"><Plus size={14} /> New</button>}>
+      <div className={routinesOnly ? "" : "routine-section"}><Section title={routinesOnly ? "" : m(msg("Routines"))} action={<button onClick={onCreate} disabled={!bot.projectId} aria-label={m(msg("New routine"))} className="flex min-h-9 items-center gap-1 text-fg disabled:opacity-40"><Plus size={14} /> {m(msg("New"))}</button>}>
         {tasks.length === 0 ? (
-          <div className={clsx("rounded-2xl px-3.5 py-3 leading-relaxed text-muted", routinesOnly ? "flex min-h-[calc(100dvh-322px)] items-center justify-center text-center text-[18px]" : "bg-card text-[13px]")}>Routines are recurring tasks this Bot runs on a schedule. Ask it in chat to set one up.</div>
+          <div className={clsx("rounded-2xl px-3.5 py-3 leading-relaxed text-muted", routinesOnly ? "flex min-h-[calc(100dvh-322px)] items-center justify-center text-center text-[18px]" : "bg-card text-[13px]")}>{m(msg("Routines are recurring tasks this Bot runs on a schedule. Ask it in chat to set one up."))}</div>
         ) : (
           <div className="overflow-hidden rounded-2xl bg-card">
             {tasks.map((t) => <RoutineRow key={t.id} task={t} onOpen={() => onOpenRoutine(t.id)} />)}
@@ -313,18 +315,18 @@ function DetailsTab({ bot, tasks, onOpenRoutine, onCreate, routinesOnly }: { bot
         )}
       </Section>
       </div>
-      {!routinesOnly && <><div className="notifications-setting"><Section title="Notifications">
+      {!routinesOnly && <><div className="notifications-setting"><Section title={m(msg("Notifications"))}>
         <div className="overflow-hidden rounded-2xl bg-card">
           <div className="flex items-center gap-3 px-3.5 py-3">
-            <div className="notifications-label hidden min-w-0 flex-1 text-[17px]">Notifications</div>
-            <div className="notifications-inline min-w-0 flex-1 text-[13px] text-muted">Get notified when this Bot finishes or is waiting for you.</div>
-            <Switch checked={bot.notifications !== false} onChange={(v) => updateBot(bot.slug, { notifications: v })} label="Notifications" />
+            <div className="notifications-label hidden min-w-0 flex-1 text-[17px]">{m(msg("Notifications"))}</div>
+            <div className="notifications-inline min-w-0 flex-1 text-[13px] text-muted">{m(msg("Get notified when this Bot finishes or is waiting for you."))}</div>
+            <Switch checked={bot.notifications !== false} onChange={(v) => updateBot(bot.slug, { notifications: v })} label={m(msg("Notifications"))} />
           </div>
           <DevicePushRow />
         </div>
-        <p className="notifications-below hidden">Get notified when this Bot finishes or is waiting for you</p>
+        <p className="notifications-below hidden">{m(msg("Get notified when this Bot finishes or is waiting for you"))}</p>
       </Section></div>
-      <Section title="Folder">
+      <Section title={m(msg("Folder"))}>
         <div className="flex items-center gap-2 rounded-2xl bg-card px-3.5 py-3 font-mono text-[11.5px] text-muted">
           <Folder size={13} className="shrink-0" />
           <span className="truncate" title={bot.workspaceRoot}>{bot.workspaceRoot}</span>
@@ -340,7 +342,7 @@ function DevicePushRow() {
   useEffect(() => {
     void pushDeviceStatus().then(setStatus);
   }, []);
-  const stateLabel = !status ? null : !status.supported || !status.secure ? "Unavailable" : status.subscribed ? "On" : "Off";
+  const stateLabel = !status ? null : !status.supported || !status.secure ? m(msg("Unavailable")) : status.subscribed ? m(msg("On")) : m(msg("Off"));
   return (
     <button
       type="button"
@@ -350,7 +352,7 @@ function DevicePushRow() {
       }}
       className="flex min-h-10 w-full items-center justify-between border-t border-line px-3.5 py-2.5 text-left text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-fg"
     >
-      <span>Push on this device</span>
+      <span>{m(msg("Push on this device"))}</span>
       <span className="flex items-center gap-1.5 font-medium">
         {stateLabel && <span className={clsx("rounded-full px-2 py-0.5 text-[11px]", status?.subscribed ? "bg-active text-fg" : "text-muted")}>{stateLabel}</span>}
         <ChevronRight size={14} className="text-muted" />
@@ -374,19 +376,19 @@ function RoutineRow({ task, onOpen }: { task: ScheduledTask; onOpen: () => void 
   const currentRun = !stale && !!runRef && !!thread?.latestRunId && thread.latestRunId === runRef.runId;
   const needsAttention = currentRun && !!thread?.pendingRuntimeRequest && !thread.archivedAt;
   const failed = task.lastRunStatus === "failed" || (currentRun && (thread?.activityRunStatus ?? thread?.status) === "failed");
-  const stateText = needsAttention ? "Needs attention · " : failed ? "Failed · " : stale && !!runRef ? "Run state unavailable · " : task.blockedByPolicy ? "Blocked · " : !task.enabled ? "Paused · " : "";
+  const stateText = needsAttention ? m(msg("Needs attention · ")) : failed ? m(msg("Failed · ")) : stale && !!runRef ? m(msg("Run state unavailable · ")) : task.blockedByPolicy ? m(msg("Blocked · ")) : !task.enabled ? m(msg("Paused · ")) : "";
   const toggle = async (enabled: boolean) => {
     if (busy.current) return;
     busy.current = true;
     setPending(true); setError("");
     try { await changeRoutineEnabled(task, enabled); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't update this routine"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : m(msg("Couldn't update this routine"))); }
     finally { busy.current = false; setPending(false); }
   };
   return <div className="border-b border-line last:border-0">
     <div className="flex items-center gap-3 px-3.5 py-2.5">
       <button onClick={onOpen} className="min-w-0 flex-1 text-left hover:text-muted"><span className="block truncate text-[13.5px]">{task.title}</span><span className={clsx("block text-[12px]", needsAttention ? "text-attention" : failed ? "text-danger" : "text-muted")}>{stateText}{scheduleText(task, timezone)}</span></button>
-      <span className={pending ? "opacity-50" : ""}><Switch checked={task.enabled} disabled={pending} busy={pending} onChange={(v) => void toggle(v)} label={`Routine enabled: ${task.title}`} /></span>
+      <span className={pending ? "opacity-50" : ""}><Switch checked={task.enabled} disabled={pending} busy={pending} onChange={(v) => void toggle(v)} label={m(msg("Routine enabled: {title}", { title: task.title }))} /></span>
     </div>
     {error && <p role="alert" className="px-3.5 pb-2 text-[12px] text-danger">{error}</p>}
   </div>;
@@ -414,7 +416,7 @@ function RoutineDetail({ bot, task, onBack, onEdit }: { bot: Bot; task: Schedule
   const records = useApp((s) => s.routineAlerts);
   const owner = routineOwner(task, Object.values(bots), records);
   const ambiguous = owner.kind === "ambiguous";
-  const nameOf = (selection: ModelSelection | null | undefined) => modelDisplayName(selection, providers) || "its model";
+  const nameOf = (selection: ModelSelection | null | undefined) => modelDisplayName(selection, providers) || m(msg("its model"));
   const model = destination === "own" ? ownThread?.modelSelection ?? task.modelSelection ?? null : destination === "chat" ? chatModel : task.modelSelection ?? null;
   // A run in progress owns the thread until it ends; moving the routine then is a change nobody asked for.
   const running = task.lastRunStatus === "running";
@@ -447,7 +449,7 @@ function RoutineDetail({ bot, task, onBack, onEdit }: { bot: Bot; task: Schedule
     busy.current = true;
     setPending(label); setError("");
     try { await work(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't update this routine"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : m(msg("Couldn't update this routine"))); }
     finally { busy.current = false; setPending(null); }
   };
   // In the chat, the chat owns the model; picking another one starts the move to a conversation of its own.
@@ -459,7 +461,7 @@ function RoutineDetail({ bot, task, onBack, onEdit }: { bot: Bot; task: Schedule
     }
     void action("model", async () => {
       await setRoutineModel(task, bot, selection);
-      announce(`Model set to ${nameOf(selection)}.`);
+      announce(m(msg("Model set to {model}.", { model: nameOf(selection) })));
     });
   };
   const moveOut = () => {
@@ -467,100 +469,100 @@ function RoutineDetail({ bot, task, onBack, onEdit }: { bot: Bot; task: Schedule
     void action("move", async () => {
       await setRoutineModel(task, bot, moveTo);
       setMoveTo(null);
-      announce(`Moved to its own conversation on ${nameOf(moveTo)}.`);
+      announce(m(msg("Moved to its own conversation on {model}.", { model: nameOf(moveTo) })));
     });
   };
   const moveBack = () => {
     void action("back", async () => {
       await moveRoutineToChat(task, bot);
       setConfirmBack(false);
-      announce("Back in the chat. Its old conversation is still open.");
+      announce(m(msg("Back in the chat. Its old conversation is still open.")));
     });
   };
   const destinationNote = destination === "chat"
-    ? `Runs with the model of ${bot.name}’s chat. Change it there and this routine follows.`
+    ? m(msg("Runs with the model of {bot}’s chat. Change it there and this routine follows.", { bot: bot.name }))
     : destination === "own"
       ? !ownThread?.latestRunId
-        ? `Runs on ${nameOf(model)} in its own conversation. Nothing there until the first run.`
+        ? m(msg("Runs on {model} in its own conversation. Nothing there until the first run.", { model: nameOf(model) }))
         : ownThread.archivedAt
-          ? `Runs on ${nameOf(model)} in its own conversation.`
-          : `Runs on ${nameOf(model)} in its own conversation. ${bot.name}’s chat gets a one-line summary.`
+          ? m(msg("Runs on {model} in its own conversation.", { model: nameOf(model) }))
+          : m(msg("Runs on {model} in its own conversation. {bot}’s chat gets a one-line summary.", { model: nameOf(model), bot: bot.name }))
       : destination === "own-pending"
-        ? "The first run starts its own conversation with this model."
+        ? m(msg("The first run starts its own conversation with this model."))
         : (task.runCount ?? 0) > 0
-          ? `Each run starts a new thread with this model. ${bot.name}’s chat gets a one-line summary.`
-          : "Each run starts a new thread with this model.";
+          ? m(msg("Each run starts a new thread with this model. {bot}’s chat gets a one-line summary.", { bot: bot.name }))
+          : m(msg("Each run starts a new thread with this model."));
   const freshNote = mode === "fresh_session"
     ? destination === "chat"
-      ? `Each run starts a fresh session instead of re-reading the whole chat. ${bot.name} keeps its memory and files, and your next message carries on from the run.`
-      : "Each run starts a fresh session instead of re-reading the earlier runs."
+      ? m(msg("Each run starts a fresh session instead of re-reading the whole chat. {bot} keeps its memory and files, and your next message carries on from the run.", { bot: bot.name }))
+      : m(msg("Each run starts a fresh session instead of re-reading the earlier runs."))
     : destination === "chat"
-      ? "Each run continues the conversation, re-reading the chat so far."
-      : "Each run continues the conversation, re-reading the earlier runs.";
+      ? m(msg("Each run continues the conversation, re-reading the chat so far."))
+      : m(msg("Each run continues the conversation, re-reading the earlier runs."));
   return <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-6">
-    <div className="routine-detail-back mb-3 flex items-center gap-2"><IconButton onClick={onBack} aria-label="Back to routines"><ArrowLeft size={16} /></IconButton><span className="text-[14px] font-medium">Routine</span></div>
+    <div className="routine-detail-back mb-3 flex items-center gap-2"><IconButton onClick={onBack} aria-label={m(msg("Back to routines"))}><ArrowLeft size={16} /></IconButton><span className="text-[14px] font-medium">{m(msg("Routine"))}</span></div>
     <div className="mb-4 flex flex-col items-center gap-2 pt-2 text-center"><span className="grid size-12 place-items-center rounded-2xl bg-card text-muted"><Clock size={20} /></span><div className="max-w-full break-words text-[16px] font-medium">{task.title}</div><div className="text-[13px] text-muted">{!task.enabled && "Paused · "}{scheduleText(task, timezone)}</div></div>
     <div className="mb-5 flex flex-wrap justify-center gap-2">
-      <Pill variant="soft" disabled={!!pending} onClick={() => void action("state", () => changeRoutineEnabled(task, !task.enabled))}>{pending === "state" ? "Saving…" : task.enabled ? "Pause" : "Resume"}</Pill>
-      <Pill variant="soft" disabled={!!pending} onClick={onEdit}>Edit</Pill>
+      <Pill variant="soft" disabled={!!pending} onClick={() => void action("state", () => changeRoutineEnabled(task, !task.enabled))}>{pending === "state" ? m(msg("Saving…")) : task.enabled ? m(msg("Pause")) : m(msg("Resume"))}</Pill>
+      <Pill variant="soft" disabled={!!pending} onClick={onEdit}>{m(msg("Edit"))}</Pill>
       {task.schedule.type !== "webhook" && <Pill disabled={!!pending || task.lastRunStatus === "running"} onClick={() => void action("test", async () => {
         await testRoutine(task);
-        if (destination === "own" && task.threadId) toast("Test run started in its own conversation.", { href: "#", label: "Open", open: () => selectThread(bot, task.threadId!) });
-        else if (destination !== "chat") toast("Test run started in a new thread.");
-      })}><Play size={12} fill="currentColor" />{pending === "test" || task.lastRunStatus === "running" ? "Running…" : "Test"}</Pill>}
+        if (destination === "own" && task.threadId) toast(m(msg("Test run started in its own conversation.")), { href: "#", label: m(msg("Open")), open: () => selectThread(bot, task.threadId!) });
+        else if (destination !== "chat") toast(m(msg("Test run started in a new thread.")));
+      })}><Play size={12} fill="currentColor" />{pending === "test" || task.lastRunStatus === "running" ? m(msg("Running…")) : m(msg("Test"))}</Pill>}
     </div>
     {error && <p role="alert" id="routine-error" className="mb-4 break-words text-[13px] text-danger">{error}</p>}
-    {task.blockedByPolicy && <p role="status" className="mb-4 break-words rounded-2xl bg-card px-3.5 py-3 text-[13px]">This routine can’t run: {task.blockedByPolicy}</p>}
+    {task.blockedByPolicy && <p role="status" className="mb-4 break-words rounded-2xl bg-card px-3.5 py-3 text-[13px]">{m(msg("This routine can’t run: {reason}", { reason: task.blockedByPolicy }))}</p>}
     {ambiguous && <div className="mb-4 rounded-2xl bg-card px-3.5 py-3 text-[13px]">
-      <p className="text-muted">Bot association unavailable. This project is shared, so nothing proves which Bot owns this routine.</p>
-      <button type="button" disabled={!!pending} onClick={() => void action("link", async () => { await updateRoutineAlerts(task.id, { bot: bot.slug }); announce(`Linked to ${bot.name}.`); })} className="mt-1 flex min-h-10 items-center text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">{pending === "link" ? "Linking…" : `Link it to ${bot.name}`}</button>
+      <p className="text-muted">{m(msg("Bot association unavailable. This project is shared, so nothing proves which Bot owns this routine."))}</p>
+      <button type="button" disabled={!!pending} onClick={() => void action("link", async () => { await updateRoutineAlerts(task.id, { bot: bot.slug }); announce(m(msg("Linked to {bot}.", { bot: bot.name }))); })} className="mt-1 flex min-h-10 items-center text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">{pending === "link" ? m(msg("Linking…")) : m(msg("Link it to {bot}", { bot: bot.name }))}</button>
     </div>}
-    <Section title="Instruction"><div className="whitespace-pre-wrap break-words rounded-2xl bg-card px-3.5 py-3 text-[13.5px]">{task.prompt}</div></Section>
-    <Section title="When to run"><div className="rounded-2xl bg-card px-3.5 py-3 text-[13px]">{scheduleText(task, timezone)}{!task.enabled && <p className="mt-1 text-muted">{task.schedule.type === "webhook" ? "Paused. Webhook deliveries will not dispatch work." : "Paused. Scheduled runs are off; Test still dispatches work."}</p>}{task.schedule.type === "fixed_time" && <p className="mt-1 text-[12px] text-muted">Uses the T3 server’s clock and daylight saving rules. Changing your display timezone does not change this schedule.</p>}</div></Section>
-    <Section title="Where it runs"><div role="group" aria-label="Where it runs" className={clsx("rounded-2xl bg-card px-3.5 py-3 text-[13px]", busyBlock && "opacity-60")} aria-busy={busyBlock || undefined}>
+    <Section title={m(msg("Instruction"))}><div className="whitespace-pre-wrap break-words rounded-2xl bg-card px-3.5 py-3 text-[13.5px]">{task.prompt}</div></Section>
+    <Section title={m(msg("When to run"))}><div className="rounded-2xl bg-card px-3.5 py-3 text-[13px]">{scheduleText(task, timezone)}{!task.enabled && <p className="mt-1 text-muted">{task.schedule.type === "webhook" ? m(msg("Paused. Webhook deliveries will not dispatch work.")) : m(msg("Paused. Scheduled runs are off; Test still dispatches work."))}</p>}{task.schedule.type === "fixed_time" && <p className="mt-1 text-[12px] text-muted">{m(msg("Uses the T3 server’s clock and daylight saving rules. Changing your display timezone does not change this schedule."))}</p>}</div></Section>
+    <Section title={m(msg("Where it runs"))}><div role="group" aria-label={m(msg("Where it runs"))} className={clsx("rounded-2xl bg-card px-3.5 py-3 text-[13px]", busyBlock && "opacity-60")} aria-busy={busyBlock || undefined}>
       {destination === "chat" ? <>
         <div className="flex min-w-0 items-center gap-2"><ModelLabel value={chatModel} wrap /></div>
         <p id="routine-destination-note" className="mt-1 text-[12px] leading-relaxed text-muted">{destinationNote}</p>
-        <ModelPicker value={chatModel} onChange={chooseModel} closeOnPick trigger={(open) => <button ref={modelAction} type="button" onClick={open} disabled={running} aria-describedby={`routine-destination-note${error ? " routine-error" : ""}`} className="mt-1 flex min-h-10 items-center text-[13px] text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">Use its own model…</button>} title="Model for this routine" note={`A model of its own means a conversation of its own. ${bot.name}’s chat keeps its model.`} />
+        <ModelPicker value={chatModel} onChange={chooseModel} closeOnPick trigger={(open) => <button ref={modelAction} type="button" onClick={open} disabled={running} aria-describedby={`routine-destination-note${error ? " routine-error" : ""}`} className="mt-1 flex min-h-10 items-center text-[13px] text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">{m(msg("Use its own model…"))}</button>} title={m(msg("Model for this routine"))} note={`A model of its own means a conversation of its own. ${bot.name}’s chat keeps its model.`} />
       </> : <>
-        <ModelPicker value={model} onChange={chooseModel} triggerRef={picker} triggerClassName="min-h-11" describedBy={`routine-destination-note${error ? " routine-error" : ""}`} title="Model for this routine" />
+        <ModelPicker value={model} onChange={chooseModel} triggerRef={picker} triggerClassName="min-h-11" describedBy={`routine-destination-note${error ? " routine-error" : ""}`} title={m(msg("Model for this routine"))} />
         <p id="routine-destination-note" className="mt-1 text-[12px] leading-relaxed text-muted">{destinationNote}</p>
       </>}
       {destination === "own" && <div className="mt-1 flex flex-wrap items-center gap-x-4">
-        {!!ownThread?.latestRunId && <button type="button" className="flex min-h-10 items-center text-[13px] text-fg hover:underline max-sm:min-h-11" onClick={() => { if (task.threadId) selectThread(bot, task.threadId); }}>Open conversation</button>}
-        <button ref={backAction} type="button" onClick={() => setConfirmBack(true)} disabled={running} className="flex min-h-10 items-center text-[13px] text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">Move it back to the chat</button>
+        {!!ownThread?.latestRunId && <button type="button" className="flex min-h-10 items-center text-[13px] text-fg hover:underline max-sm:min-h-11" onClick={() => { if (task.threadId) selectThread(bot, task.threadId); }}>{m(msg("Open conversation"))}</button>}
+        <button ref={backAction} type="button" onClick={() => setConfirmBack(true)} disabled={running} className="flex min-h-10 items-center text-[13px] text-fg hover:underline disabled:text-muted disabled:hover:no-underline max-sm:min-h-11">{m(msg("Move it back to the chat"))}</button>
       </div>}
-      {running && destination !== "new-thread" && <p className="mt-1 text-[12px] text-muted">A run is in progress. You can move it when the run finishes.</p>}
+      {running && destination !== "new-thread" && <p className="mt-1 text-[12px] text-muted">{m(msg("A run is in progress. You can move it when the run finishes."))}</p>}
       {moveTo && destination === "chat" && <div ref={confirmBox} className="mt-2.5 border-t border-line pt-2.5">
-        <p className="text-[13px]">Move it to its own conversation on <span className="font-medium">{nameOf(moveTo)}</span>? Future runs answer there; {bot.name}’s chat gets a one-line summary.</p>
+        <p className="text-[13px]">{m(msg("Move it to its own conversation on {model}? Future runs answer there; {bot}’s chat gets a one-line summary.", { model: nameOf(moveTo), bot: bot.name }))}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Pill variant="soft" disabled={pending === "move" || running} onClick={moveOut}>{pending === "move" ? "Moving…" : "Move it"}</Pill>
-          <Pill variant="soft" disabled={pending === "move"} onClick={() => { setMoveTo(null); modelAction.current?.focus(); }}>Keep it here</Pill>
+          <Pill variant="soft" disabled={pending === "move" || running} onClick={moveOut}>{pending === "move" ? m(msg("Moving…")) : m(msg("Move it"))}</Pill>
+          <Pill variant="soft" disabled={pending === "move"} onClick={() => { setMoveTo(null); modelAction.current?.focus(); }}>{m(msg("Keep it here"))}</Pill>
         </div>
       </div>}
       {confirmBack && <div ref={confirmBox} className="mt-2.5 border-t border-line pt-2.5">
-        <p className="text-[13px]">Move it back to {bot.name}’s chat? Its old conversation stays open.</p>
+        <p className="text-[13px]">{m(msg("Move it back to {bot}’s chat? Its old conversation stays open.", { bot: bot.name }))}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Pill variant="soft" disabled={pending === "back" || running} onClick={moveBack}>{pending === "back" ? "Moving…" : "Move it back"}</Pill>
-          <Pill variant="soft" disabled={pending === "back"} onClick={() => { setConfirmBack(false); backAction.current?.focus(); }}>Keep it here</Pill>
+          <Pill variant="soft" disabled={pending === "back" || running} onClick={moveBack}>{pending === "back" ? m(msg("Moving…")) : m(msg("Move it back"))}</Pill>
+          <Pill variant="soft" disabled={pending === "back"} onClick={() => { setConfirmBack(false); backAction.current?.focus(); }}>{m(msg("Keep it here"))}</Pill>
         </div>
       </div>}
       {modes && destination !== "new-thread" && <>
         <div className="mt-2.5 flex items-center gap-3 border-t border-line pt-2.5">
-          <span className="flex-1" id="routine-fresh-label">Start fresh each run</span>
+          <span className="flex-1" id="routine-fresh-label">{m(msg("Start fresh each run"))}</span>
           <Switch labelledBy="routine-fresh-label" describedBy="routine-fresh-note" busy={pending === "fresh"} disabled={!!pending} checked={mode === "fresh_session"} onChange={(on) => void action("fresh", async () => {
             await changeRoutineFreshSession(task, bot, on);
-            announce(on ? "Each run now starts a fresh session." : "Each run now continues the conversation.");
+            announce(on ? m(msg("Each run now starts a fresh session.")) : m(msg("Each run now continues the conversation.")));
           })} />
         </div>
         <p id="routine-fresh-note" className="mt-1 text-[12px] leading-relaxed text-muted">{freshNote}</p>
       </>}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only" ref={status} />
     </div></Section>
-    <Section title="Notifications"><RoutineNotifications bot={bot} task={task} /></Section>
+    <Section title={m(msg("Notifications"))}><RoutineNotifications bot={bot} task={task} /></Section>
     {task.schedule.type === "webhook" && <WebhookDetails task={task} />}
     <RoutineHistory task={task} timezone={timezone} bot={bot} />
-    {confirm ? <div className="flex flex-wrap items-center gap-2"><span className="flex-1 text-[13px]">Delete this routine?</span><Pill variant="soft" disabled={!!pending} onClick={() => setConfirm(false)}>Cancel</Pill><Pill variant="danger" disabled={!!pending} onClick={() => void action("delete", async () => { await removeRoutine(task); onBack(); })}>{pending === "delete" ? "Deleting…" : "Delete"}</Pill></div> : <button onClick={() => setConfirm(true)} className="flex min-h-10 items-center gap-2 px-1 text-[13px] text-danger hover:underline"><Trash2 size={13} /> Delete routine</button>}
+    {confirm ? <div className="flex flex-wrap items-center gap-2"><span className="flex-1 text-[13px]">{m(msg("Delete this routine?"))}</span><Pill variant="soft" disabled={!!pending} onClick={() => setConfirm(false)}>{m(msg("Cancel"))}</Pill><Pill variant="danger" disabled={!!pending} onClick={() => void action("delete", async () => { await removeRoutine(task); onBack(); })}>{pending === "delete" ? m(msg("Deleting…")) : m(msg("Delete"))}</Pill></div> : <button onClick={() => setConfirm(true)} className="flex min-h-10 items-center gap-2 px-1 text-[13px] text-danger hover:underline"><Trash2 size={13} /> {m(msg("Delete routine"))}</button>}
   </div>;
 }
 function RoutineNotifications({ bot, task }: { bot: Bot; task: ScheduledTask }) {
@@ -577,35 +579,35 @@ function RoutineNotifications({ bot, task }: { bot: Bot; task: ScheduledTask }) 
     busy.current = true;
     setPending(kind); setError("");
     try { await updateRoutineAlerts(task.id, { alerts: { [kind]: on } }); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t save this notification"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : m(msg("Couldn’t save this notification"))); }
     finally { busy.current = false; setPending(null); }
   };
   const blocked = !!device && device.permission !== "granted";
   const noPush = !!device && device.supported && device.secure && device.permission === "granted" && !device.subscribed;
   const rows = [
-    ["finished", "Finished", "The run completed."],
-    ["failed", "Failed", "The run ended in an error."],
-    ["waiting", "Needs attention", "The run is waiting for you."],
+    ["finished", m(msg("Finished")), m(msg("The run completed."))],
+    ["failed", m(msg("Failed")), m(msg("The run ended in an error."))],
+    ["waiting", m(msg("Needs attention")), m(msg("The run is waiting for you."))],
   ] as const;
   return <div className="rounded-2xl bg-card px-3.5 py-3 text-[13px]">
     <p className="text-muted">{place === "chat"
-      ? "Its runs happen in the main chat and follow the Bot’s Notifications switch. These choices refine them for this routine."
-      : place === "new" ? "Each run starts a new thread, away from this chat. Choose what this routine tells you." : "Its runs happen in their own conversation, away from this chat. Choose what this routine tells you."}</p>
+      ? m(msg("Its runs happen in the main chat and follow the Bot’s Notifications switch. These choices refine them for this routine."))
+      : place === "new" ? m(msg("Each run starts a new thread, away from this chat. Choose what this routine tells you.")) : m(msg("Its runs happen in their own conversation, away from this chat. Choose what this routine tells you."))}</p>
     <div className="mt-1">
       {rows.map(([kind, label, hint]) => <div key={kind} className="flex min-h-11 items-center gap-3 border-t border-line py-2 first:border-0">
         <span className="min-w-0 flex-1"><span className="block">{label}</span><span className="block text-[12px] text-muted">{hint}</span></span>
-        <Switch checked={alerts[kind]} disabled={!!pending || bot.notifications === false} busy={pending === kind} onChange={(on) => void toggle(kind, on)} label={`Routine notifications: ${label}`} />
+        <Switch checked={alerts[kind]} disabled={!!pending || bot.notifications === false} busy={pending === kind} onChange={(on) => void toggle(kind, on)} label={m(msg("Routine notifications: {label}", { label }))} />
       </div>)}
     </div>
     {error && <p role="alert" className="mt-1 break-words text-[12px] text-danger">{error}</p>}
     {bot.notifications === false
-      ? <p role="status" className="mt-1 text-muted">Notifications are off for this Bot. Turn them on above to use these choices.</p>
+      ? <p role="status" className="mt-1 text-muted">{m(msg("Notifications are off for this Bot. Turn them on above to use these choices."))}</p>
       : blocked
-        ? <p role="status" className="mt-1 text-muted">This device can’t show notifications.</p>
+        ? <p role="status" className="mt-1 text-muted">{m(msg("This device can’t show notifications."))}</p>
         : noPush
-          ? <p role="status" className="mt-1 text-muted">Push is off on this device. An open tab can still show these notices.</p>
-          : !anyAlert(alerts) && <p role="status" className="mt-1 text-muted">Muted. This routine’s runs stay silent.</p>}
-    {(blocked || noPush) && <button type="button" onClick={() => { useApp.setState({ settingsPane: "notifications" }); openDialog("settings"); }} className="mt-1 flex min-h-10 items-center text-fg hover:underline max-sm:min-h-11">Open device notification settings</button>}
+          ? <p role="status" className="mt-1 text-muted">{m(msg("Push is off on this device. An open tab can still show these notices."))}</p>
+          : !anyAlert(alerts) && <p role="status" className="mt-1 text-muted">{m(msg("Muted. This routine’s runs stay silent."))}</p>}
+    {(blocked || noPush) && <button type="button" onClick={() => { useApp.setState({ settingsPane: "notifications" }); openDialog("settings"); }} className="mt-1 flex min-h-10 items-center text-fg hover:underline max-sm:min-h-11">{m(msg("Open device notification settings"))}</button>}
   </div>;
 }
 
@@ -614,7 +616,7 @@ function RoutineHistory({ task, timezone, bot }: { task: ScheduledTask; timezone
   const [error, setError] = useState(""); const [revision, refresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController(); setError("");
-    routineHistory(task.id, controller.signal).then(setResult).catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Couldn't read history"); });
+    routineHistory(task.id, controller.signal).then(setResult).catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : m(msg("Couldn't read history"))); });
     return () => controller.abort();
   }, [task.id, task.lastRunAt, task.lastRunStatus, task.runCount, revision]);
   // Opening the history also proves the newest run for the list's attention state.
@@ -628,22 +630,22 @@ function RoutineHistory({ task, timezone, bot }: { task: ScheduledTask; timezone
       return { routineRuns: { ...state.routineRuns, [task.id]: { threadId: latest.threadId!, runId: latest.runId ?? "", at: latest.at, status: latest.status } } };
     });
   }, [result, task.id]);
-  return <Section title="History" action={<button className="min-h-9 hover:text-fg" onClick={() => refresh((r) => r + 1)}>Refresh</button>}>
+  return <Section title={m(msg("History"))} action={<button className="min-h-9 hover:text-fg" onClick={() => refresh((r) => r + 1)}>{m(msg("Refresh"))}</button>}>
     <div className="rounded-2xl bg-card px-3.5 py-3 text-[13px] text-muted">
-      {error ? <p role="status">{error}</p> : !result ? <p role="status">Loading…</p> : <>
-        {!result.observing && <p role="status" className="mb-2">History is unavailable. Try again.</p>}
-        {!result.rows.length && <p>No history yet.</p>}
-        {result.rows.map((row) => <div key={row.id} className="border-b border-line py-2 last:border-0"><span className="capitalize text-fg">{row.status.replaceAll("_", " ")}</span><div className="mt-1 text-[12px]">{routineDate(row.at, timezone)}</div>{row.threadId && row.runId && <button className="mt-1 min-h-10 text-fg hover:underline max-sm:min-h-11" onClick={() => { if (row.threadId) selectThread(bot, row.threadId); }}>Open conversation</button>}</div>)}
-        {result.incomplete && <p className="mt-2 text-[12px]">Some history may be missing.</p>}
+      {error ? <p role="status">{error}</p> : !result ? <p role="status">{m(msg("Loading…"))}</p> : <>
+        {!result.observing && <p role="status" className="mb-2">{m(msg("History is unavailable. Try again."))}</p>}
+        {!result.rows.length && <p>{m(msg("No history yet."))}</p>}
+        {result.rows.map((row) => <div key={row.id} className="border-b border-line py-2 last:border-0"><span className="capitalize text-fg">{row.status.replaceAll("_", " ")}</span><div className="mt-1 text-[12px]">{routineDate(row.at, timezone)}</div>{row.threadId && row.runId && <button className="mt-1 min-h-10 text-fg hover:underline max-sm:min-h-11" onClick={() => { if (row.threadId) selectThread(bot, row.threadId); }}>{m(msg("Open conversation"))}</button>}</div>)}
+        {result.incomplete && <p className="mt-2 text-[12px]">{m(msg("Some history may be missing."))}</p>}
       </>}
     </div>
   </Section>;
 }
 function WebhookDetails({ task }: { task: ScheduledTask }) {
   const [error, setError] = useState("");
-  return <Section title="Webhook URL"><div className="space-y-3 rounded-2xl bg-card px-3.5 py-3 text-[13px]">
-    <p className="text-muted">The address an outside service sends its request to. Each request runs this routine once. It is the "POST to" field.</p>
-    <Pill variant="soft" onClick={() => void copyWebhookUrl(task).then(() => toast("Copied")).catch(() => setError("Couldn't load the webhook URL and key"))}>Copy</Pill>
+  return <Section title={m(msg("Webhook URL"))}><div className="space-y-3 rounded-2xl bg-card px-3.5 py-3 text-[13px]">
+    <p className="text-muted">{m(msg("The address an outside service sends its request to. Each request runs this routine once. It is the \"POST to\" field."))}</p>
+    <Pill variant="soft" onClick={() => void copyWebhookUrl(task).then(() => toast(m(msg("Copied")))).catch(() => setError(m(msg("Couldn't load the webhook URL and key"))))}>{m(msg("Copy"))}</Pill>
     {error && <p role="alert" className="text-muted">{error}</p>}
   </div></Section>;
 }
@@ -666,7 +668,7 @@ function BrowserTab({ bot }: { bot: Bot }) {
           <div className="grid aspect-[16/10] place-items-center text-center text-[13px] text-muted">
             <div>
               <Monitor size={22} className="mx-auto mb-2 opacity-60" />
-              {tabs === null ? "Waking up…" : "Computer is asleep"}
+              {tabs === null ? m(msg("Waking up…")) : m(msg("Computer is asleep"))}
             </div>
           </div>
         )}
@@ -675,7 +677,7 @@ function BrowserTab({ bot }: { bot: Bot }) {
         <span className="min-w-0 flex-1 truncate">{tab ? tab.title || tab.url : `${bot.name}'s screen`}</span>
         {tab && (
           <button onClick={open} className="ml-2 shrink-0 text-fg hover:underline">
-            Open
+            {m(msg("Open"))}
           </button>
         )}
       </div>

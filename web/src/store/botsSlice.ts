@@ -9,6 +9,8 @@ import { deadline, GATEWAY_PATIENCE_MS, get, keepBoot, PREVIEWS_KEY, set, storeS
 import { signedOut } from "./authSlice";
 import { forgetThreadCopy, interrupt, sendMessage, threadArrives } from "./threadsSlice";
 import { select } from "./uiSlice";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // ---------- routine alerts & runs ----------
 /** Per-routine records from the gateway. A failure leaves the cached copy and the legacy rules in place. */
@@ -394,7 +396,7 @@ export function resolvedSnoozes(presets = get().snoozePresets, now = new Date())
   return presets.flatMap((preset) => {
     const date = new Date(now);
     let label: string;
-    if (preset.kind === "after") { date.setMinutes(date.getMinutes() + preset.minutes); label = preset.minutes < 60 ? `For ${preset.minutes} minutes` : preset.minutes === 60 ? "For 1 hour" : `For ${preset.minutes / 60} hours`; }
+    if (preset.kind === "after") { date.setMinutes(date.getMinutes() + preset.minutes); label = preset.minutes < 60 ? m(msg("For {count} minutes", { count: preset.minutes })) : preset.minutes === 60 ? m(msg("For 1 hour")) : m(msg("For {count} hours", { count: preset.minutes / 60 })); }
     else {
       const [hours, minutes] = preset.time.split(":").map(Number); date.setHours(hours, minutes, 0, 0);
       if (preset.day === "tomorrow") date.setDate(date.getDate() + 1);

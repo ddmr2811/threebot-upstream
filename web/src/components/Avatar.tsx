@@ -8,6 +8,11 @@ import { isObjectShape, objectDefinition, safeDefinition } from "../lib/objectAv
 import { useApp } from "../store";
 import { botColor, type AvatarState } from "../lib/character";
 import type { AvatarMaterialName } from "../../../shared/avatar-material.mts";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+
+/** A role is data in English (lib/botRoles); this is how it reads on screen. */
+export const roleLabel = (role: BotRole) => role === "Main Bot" ? m(msg("Main Bot")) : m(msg("Bot Creator"));
 
 export { SHAPE_NAMES, COLORS, COLOR_NAMES, botColor } from "../lib/character";
 export type { AppAvatarState, AvatarState } from "../lib/character";
@@ -69,8 +74,8 @@ export function Avatar({
       {role && (
         <span
           role="img"
-          title={role}
-          aria-label={role}
+          title={roleLabel(role)}
+          aria-label={roleLabel(role)}
           className="absolute -right-0.5 -bottom-0.5 grid place-items-center rounded-full bg-pill text-pill-fg ring-2 ring-[var(--bg-sidebar)]"
           style={{ width: Math.max(12, size * 0.32), height: Math.max(12, size * 0.32), fontSize: Math.max(7, size * 0.2) }}
         >

@@ -8,6 +8,8 @@ import { botStatus, openDialog, useApp } from "../store";
 import { browserStreamUrl, closeBrowser, openBrowser, profileLabel, watchBrowser, type BrowserState } from "../lib/previewApi";
 import { threadTarget } from "../lib/t3";
 import type { Bot } from "../lib/types";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // The Bot's computer: T3's headless browser on the server, streamed as JPEG frames over
 // /api/preview-stream/ws. Watching is read-only; "Take control" forwards mouse and keys.
@@ -79,7 +81,7 @@ export function ComputerScreen({ threadId, tabId, interactive, url = "", classNa
   const queueText = (value: string) => {
     if (!value || value.length > TEXT_LIMIT) return false;
     const queued = send({ type: "text", text: value });
-    setTextError(queued ? null : "Text wasn't sent. Take control of the computer and try again.");
+    setTextError(queued ? null : m(msg("Text wasn't sent. Take control of the computer and try again.")));
     return queued;
   };
   const countClick = (event: React.PointerEvent, button: MouseButton) => {
@@ -152,7 +154,7 @@ export function ComputerScreen({ threadId, tabId, interactive, url = "", classNa
       if (stopped) return;
       ownership.current = null; setControl(null); controlCallback.current?.(null);
       press.current = null; keys.current.clear(); lastClick.current = null;
-      setFailure(ev.code === 4403 ? "This connection cannot watch or control this browser." : ev.code === 4503 ? "The browser host needs setup in T3." : "Couldn't connect to the browser");
+      setFailure(ev.code === 4403 ? m(msg("This connection cannot watch or control this browser.")) : ev.code === 4503 ? m(msg("The browser host needs setup in T3.")) : m(msg("Couldn't connect to the browser")));
       setState(ev.code === 4404 ? "gone" : "error");
     };
     return () => {
@@ -274,29 +276,29 @@ export function ComputerScreen({ threadId, tabId, interactive, url = "", classNa
         try {
           const next = new URL(address.includes(":") ? address.trim() : `https://${address.trim()}`);
           if (!["http:", "https:"].includes(next.protocol) || next.href.length > 2048 || next.username || next.password) throw new Error("Enter a web address using http or https.");
-          setAddressError(send({ type: "navigate", url: next.href }) ? null : "Take control before opening an address.");
-        } catch { setAddressError("Enter a web address using http or https."); }
+          setAddressError(send({ type: "navigate", url: next.href }) ? null : m(msg("Take control before opening an address.")));
+        } catch { setAddressError(m(msg("Enter a web address using http or https."))); }
       }}>
-        <input aria-label="Browser address" aria-invalid={addressError ? true : undefined} type="text" inputMode="url" autoComplete="off" value={address} onChange={event => setAddress(event.target.value)} placeholder="Enter a web address" className="h-10 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-base text-white outline-none focus:ring-1 focus:ring-white/50" />
-        <button type="submit" className="min-h-10 rounded-full bg-white/10 px-4 text-[13px] text-white">Go</button>
+        <input aria-label={m(msg("Browser address"))} aria-invalid={addressError ? true : undefined} type="text" inputMode="url" autoComplete="off" value={address} onChange={event => setAddress(event.target.value)} placeholder={m(msg("Enter a web address"))} className="h-10 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-base text-white outline-none focus:ring-1 focus:ring-white/50" />
+        <button type="submit" className="min-h-10 rounded-full bg-white/10 px-4 text-[13px] text-white">{m(msg("Go"))}</button>
       </form>}
       {addressError && <p role="alert" className="shrink-0 px-4 pb-2 text-[13px] text-white/70">{addressError}</p>}
       <div className="relative min-h-0 flex-1">
-        <img ref={img} alt="Bot's screen" draggable={false} tabIndex={canInput ? 0 : -1}
+        <img ref={img} alt={m(msg("Bot's screen"))} draggable={false} tabIndex={canInput ? 0 : -1}
           onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={() => releasePress(true)}
           onBlur={() => { releasePress(true); releaseKeys(); lastClick.current = null; }}
           onContextMenu={event => canInput && event.preventDefault()} onKeyDown={key("down")} onKeyUp={key("up")}
           onPaste={event => { if (!canInput) return; event.preventDefault(); const value = event.clipboardData.getData("text"); if (value && !queueText(value)) setText(draft => draft + value); }}
           style={{ touchAction: canInput ? "none" : "auto" }}
           className={clsx("block h-full w-full object-contain outline-none select-none", canInput && "cursor-default", state !== "live" && "opacity-0")} />
-        {state !== "live" && <div role="status" className="absolute inset-0 grid place-items-center text-center text-[13px] text-white/70"><div>{state === "connecting" ? <Spinner size={18} /> : state === "gone" ? "This page was closed" : failure}{state === "error" && <button type="button" className="mx-auto mt-4 block rounded-full bg-white/10 px-4 py-2" onClick={() => setAttempt(value => value + 1)}>Reconnect browser</button>}</div></div>}
+        {state !== "live" && <div role="status" className="absolute inset-0 grid place-items-center text-center text-[13px] text-white/70"><div>{state === "connecting" ? <Spinner size={18} /> : state === "gone" ? m(msg("This page was closed")) : failure}{state === "error" && <button type="button" className="mx-auto mt-4 block rounded-full bg-white/10 px-4 py-2" onClick={() => setAttempt(value => value + 1)}>{m(msg("Reconnect browser"))}</button>}</div></div>}
       </div>
       {interactive && (canInput || text.length > 0 || textError) && <div className="shrink-0 space-y-2 border-t border-white/15 bg-black p-2 text-[13px]">
         <form className="flex items-start gap-2" onSubmit={event => { event.preventDefault(); if (queueText(text)) setText(""); }}>
-          <textarea aria-label="Type on computer" aria-describedby={textHintId} aria-invalid={text.length > TEXT_LIMIT || undefined} placeholder="Tap a field above, then type here" value={text} onChange={event => { setText(event.target.value); setTextError(null); }} rows={2} autoComplete="off" className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-base text-white outline-none focus:ring-1 focus:ring-white/50" />
-          <button type="submit" disabled={!canInput || !text || text.length > TEXT_LIMIT} className="rounded-lg bg-white px-3 py-2 text-black disabled:opacity-40">Send</button>
+          <textarea aria-label={m(msg("Type on computer"))} aria-describedby={textHintId} aria-invalid={text.length > TEXT_LIMIT || undefined} placeholder={m(msg("Tap a field above, then type here"))} value={text} onChange={event => { setText(event.target.value); setTextError(null); }} rows={2} autoComplete="off" className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-base text-white outline-none focus:ring-1 focus:ring-white/50" />
+          <button type="submit" disabled={!canInput || !text || text.length > TEXT_LIMIT} className="rounded-lg bg-white px-3 py-2 text-black disabled:opacity-40">{m(msg("Send"))}</button>
         </form>
-        <p id={textHintId} role={text.length > TEXT_LIMIT || textError ? "alert" : undefined} className="text-white/70">{text.length > TEXT_LIMIT ? `${text.length.toLocaleString()} / ${TEXT_LIMIT.toLocaleString()} characters. Shorten the text before sending. Your text is kept here.` : textError ?? (!canInput ? "Take control to send this text." : `${text.length.toLocaleString()} / ${TEXT_LIMIT.toLocaleString()} characters`)}</p>
+        <p id={textHintId} role={text.length > TEXT_LIMIT || textError ? "alert" : undefined} className="text-white/70">{text.length > TEXT_LIMIT ? m(msg("{count} / {max} characters. Shorten the text before sending. Your text is kept here.", { count: text.length.toLocaleString(), max: TEXT_LIMIT.toLocaleString() })) : textError ?? (!canInput ? m(msg("Take control to send this text.")) : m(msg("{count} / {max} characters", { count: text.length.toLocaleString(), max: TEXT_LIMIT.toLocaleString() })))}</p>
         <div className="flex gap-2 overflow-x-auto">{CONTROL_KEYS.map(command => <button key={command.key} type="button" disabled={!canInput} className="min-h-9 rounded-lg bg-white/10 px-3 disabled:opacity-40" onClick={() => { send({ type: "key", action: "down", ...command, modifiers: 0 }); send({ type: "key", action: "up", ...command, modifiers: 0 }); }}>{command.key}</button>)}</div>
       </div>}
     </div>
@@ -308,8 +310,8 @@ export const useDesktop = () => useApp((s) => s.settings?.desktop ?? null);
 
 /** Stands in for a live thumbnail of the remote desktop, so a Details page doesn't hold a VNC session open. */
 export function DesktopCard({ bot }: { bot: Bot }) {
-  return <button type="button" onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-card p-4 text-center text-[13px] text-muted" aria-label={`Open ${bot.name}’s remote desktop`}>
-    <div><Monitor size={22} className="mx-auto mb-2 opacity-60" />Remote desktop</div>
+  return <button type="button" onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-2xl border border-line bg-card p-4 text-center text-[13px] text-muted" aria-label={m(msg("Open {bot}’s remote desktop", { bot: bot.name }))}>
+    <div><Monitor size={22} className="mx-auto mb-2 opacity-60" />{m(msg("Remote desktop"))}</div>
   </button>;
 }
 
@@ -322,8 +324,8 @@ export function ComputerThumbnail({ bot }: { bot: Bot }) {
 function BrowserThumbnail({ bot }: { bot: Bot }) {
   const { state } = useBrowser(bot.mainThreadId);
   const tab = state.kind === "loading" ? null : state.index?.tabs.findLast(tab => tab.runtime === "server");
-  return <button type="button" onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="block w-full overflow-hidden rounded-2xl border border-line bg-card text-left" aria-label={`Open ${bot.name}’s browser`}>
-    {tab && bot.mainThreadId ? <ComputerScreen threadId={bot.mainThreadId} tabId={tab.tabId} interactive={false} className="pointer-events-none aspect-[16/10] w-full" /> : <div className="grid aspect-[16/10] place-items-center p-4 text-center text-[13px] text-muted"><div><Monitor size={22} className="mx-auto mb-2 opacity-60" />{state.kind === "loading" ? "Checking browser…" : state.kind === "error" ? "Browser unavailable" : "No browser tabs open"}</div></div>}
+  return <button type="button" onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="block w-full overflow-hidden rounded-2xl border border-line bg-card text-left" aria-label={m(msg("Open {bot}’s browser", { bot: bot.name }))}>
+    {tab && bot.mainThreadId ? <ComputerScreen threadId={bot.mainThreadId} tabId={tab.tabId} interactive={false} className="pointer-events-none aspect-[16/10] w-full" /> : <div className="grid aspect-[16/10] place-items-center p-4 text-center text-[13px] text-muted"><div><Monitor size={22} className="mx-auto mb-2 opacity-60" />{state.kind === "loading" ? m(msg("Checking browser…")) : state.kind === "error" ? m(msg("Browser unavailable")) : m(msg("No browser tabs open"))}</div></div>}
   </button>;
 }
 
@@ -389,40 +391,40 @@ function ComputerView({ bot, threadId }: { bot: Bot; threadId: string }) {
       const opened = await openBrowser(threadId, tab?.profileId ?? undefined);
       setTabId(opened.tabId);
       await refresh();
-    } catch (error) { setError(error instanceof Error ? error.message : "Couldn’t open the browser"); }
+    } catch (error) { setError(error instanceof Error ? error.message : m(msg("Couldn’t open the browser"))); }
     finally { setPending(false); }
   };
   const closeTab = async () => {
     if (!tab || pending) return;
     setPending(true); setError(null); returnControl();
     try { await closeBrowser(threadId, tab.tabId); await refresh(); }
-    catch (error) { setError(error instanceof Error ? error.message : "Couldn’t close the tab"); }
+    catch (error) { setError(error instanceof Error ? error.message : m(msg("Couldn’t close the tab"))); }
     finally { setPending(false); }
   };
-  const statusText = controlling ? "You're in control" : control ? ownership?.canOperate === false ? "Read-only" : ownership?.controller === "another-viewer" ? "Another viewer has control" : "Requesting control…" : "Watching";
-  return <div ref={root} role="dialog" aria-modal="true" aria-label={`${bot.name}’s computer`} className="fixed inset-0 z-50 flex flex-col bg-black text-white" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+  const statusText = controlling ? m(msg("You're in control")) : control ? ownership?.canOperate === false ? m(msg("Read-only")) : ownership?.controller === "another-viewer" ? m(msg("Another viewer has control")) : m(msg("Requesting control…")) : m(msg("Watching"));
+  return <div ref={root} role="dialog" aria-modal="true" aria-label={m(msg("{bot}’s computer", { bot: bot.name }))} className="fixed inset-0 z-50 flex flex-col bg-black text-white" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
     <header className="flex min-h-20 shrink-0 items-center gap-3 px-4 py-4">
-      <button type="button" aria-label="Back to conversation" onClick={close} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10"><ArrowLeft size={23} /></button>
+      <button type="button" aria-label={m(msg("Back to conversation"))} onClick={close} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10"><ArrowLeft size={23} /></button>
       {controlling ? <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={28} state="waiting" /> : <ActivityAvatar threadId={bot.mainThreadId} status={status} shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={28} />}
       <span className="min-w-0 flex-1 truncate text-[18px]">{bot.name}</span>
     </header>
     {tab && <div className="flex shrink-0 items-center gap-2 px-4 pb-2 text-[12px] text-white/55">
-      <select aria-label="Browser tabs" value={tab.tabId} onChange={event => { returnControl(); setTabId(event.target.value); }} className="h-9 min-w-0 flex-1 truncate rounded-full bg-white/10 px-3 text-white outline-none">
-        {tabs.map(tab => <option key={tab.tabId} value={tab.tabId}>{tab.title || tab.url || "New tab"} · {profileLabel(tab.profileId)}</option>)}
+      <select aria-label={m(msg("Browser tabs"))} value={tab.tabId} onChange={event => { returnControl(); setTabId(event.target.value); }} className="h-9 min-w-0 flex-1 truncate rounded-full bg-white/10 px-3 text-white outline-none">
+        {tabs.map(tab => <option key={tab.tabId} value={tab.tabId}>{tab.title || tab.url || m(msg("New tab"))} · {profileLabel(tab.profileId)}</option>)}
       </select>
-      <IconButton aria-label="Open browser tab" disabled={pending || state.kind !== "ready"} onClick={() => void open()} className="text-white/70"><Plus size={18} /></IconButton>
-      <IconButton aria-label="Close browser tab" disabled={pending || state.kind !== "ready"} onClick={() => void closeTab()} className="text-white/70"><X size={18} /></IconButton>
+      <IconButton aria-label={m(msg("Open browser tab"))} disabled={pending || state.kind !== "ready"} onClick={() => void open()} className="text-white/70"><Plus size={18} /></IconButton>
+      <IconButton aria-label={m(msg("Close browser tab"))} disabled={pending || state.kind !== "ready"} onClick={() => void closeTab()} className="text-white/70"><X size={18} /></IconButton>
     </div>}
     <main className="relative flex min-h-0 flex-1 flex-col">
-      {state.kind === "error" && <div role="alert" className="shrink-0 bg-white/10 p-3 text-[13px] text-white/75">{state.message}<button type="button" onClick={() => void refresh()} className="ml-3 underline">Retry</button></div>}
+      {state.kind === "error" && <div role="alert" className="shrink-0 bg-white/10 p-3 text-[13px] text-white/75">{state.message}<button type="button" onClick={() => void refresh()} className="ml-3 underline">{m(msg("Retry"))}</button></div>}
       {error && <p role="alert" className="shrink-0 p-3 text-[13px] text-white/75">{error}</p>}
-      {tab?.status === "Loading" && <p role="status" className="shrink-0 px-4 py-2 text-[13px] text-white/65">Loading page…</p>}
-      {tab?.error && <p role="status" className="shrink-0 break-words px-4 py-2 text-[13px] text-white/65">{tab.download ? `Download started: ${tab.download.fileName}. Downloads can be opened in T3.` : `Page failed to load: ${tab.error}`}</p>}
-      {state.kind === "loading" ? <div className="grid flex-1 place-items-center"><Spinner size={20} /></div> : tab ? <ComputerScreen key={`${streamKey}:${control}`} threadId={threadId} tabId={tab.tabId} url={tab.url} interactive={control} onControl={setOwnership} className="min-h-0 flex-1" /> : <div className="grid flex-1 place-items-center px-6 text-center text-[15px] text-white/60"><div><Monitor size={30} className="mx-auto mb-4 opacity-60" /><p>{state.kind === "error" ? "Browser unavailable" : "No browser tabs open"}</p><p className="mx-auto mt-2 max-w-72 text-[13px] leading-5">{index?.tabs.some(tab => tab.runtime !== "server") ? "This Bot has a desktop browser. Watch it in its owning T3 app, or open a server browser here." : "Open a browser for this Bot to watch a page or take control."}</p>{state.kind === "ready" && <button type="button" onClick={() => void open()} disabled={pending} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-white disabled:opacity-40">{pending ? <Spinner size={14} /> : <Plus size={16} />} {pending ? "Opening browser…" : "Open browser"}</button>}</div></div>}
+      {tab?.status === "Loading" && <p role="status" className="shrink-0 px-4 py-2 text-[13px] text-white/65">{m(msg("Loading page…"))}</p>}
+      {tab?.error && <p role="status" className="shrink-0 break-words px-4 py-2 text-[13px] text-white/65">{tab.download ? m(msg("Download started: {file}. Downloads can be opened in T3.", { file: tab.download.fileName })) : m(msg("Page failed to load: {error}", { error: tab.error }))}</p>}
+      {state.kind === "loading" ? <div className="grid flex-1 place-items-center"><Spinner size={20} /></div> : tab ? <ComputerScreen key={`${streamKey}:${control}`} threadId={threadId} tabId={tab.tabId} url={tab.url} interactive={control} onControl={setOwnership} className="min-h-0 flex-1" /> : <div className="grid flex-1 place-items-center px-6 text-center text-[15px] text-white/60"><div><Monitor size={30} className="mx-auto mb-4 opacity-60" /><p>{state.kind === "error" ? m(msg("Browser unavailable")) : m(msg("No browser tabs open"))}</p><p className="mx-auto mt-2 max-w-72 text-[13px] leading-5">{index?.tabs.some(tab => tab.runtime !== "server") ? m(msg("This Bot has a desktop browser. Watch it in its owning T3 app, or open a server browser here.")) : m(msg("Open a browser for this Bot to watch a page or take control."))}</p>{state.kind === "ready" && <button type="button" onClick={() => void open()} disabled={pending} className="mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-white disabled:opacity-40">{pending ? <Spinner size={14} /> : <Plus size={16} />} {pending ? m(msg("Opening browser…")) : m(msg("Open browser"))}</button>}</div></div>}
     </main>
     <footer className="flex min-h-20 shrink-0 items-center justify-between gap-3 px-4 py-4">
-      <div className="min-w-0 text-[12px] text-white/50"><span role="status">{tab ? statusText : "Browser"}</span>{tab && <span className="block truncate">{profileLabel(tab.profileId)}</span>}{threadTarget(threadId).environmentId && <span className="block">Linked environment</span>}</div>
-      {tab ? control ? <button type="button" onClick={returnControl} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] text-white"><Check size={16} />{controlling ? "I'm done" : "Cancel"}</button> : <button type="button" onClick={() => { setOwnership(null); setControlTarget(streamKey); }} disabled={state.kind !== "ready" || pending} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] text-white disabled:opacity-40"><Hand size={16} />Take control</button> : null}
+      <div className="min-w-0 text-[12px] text-white/50"><span role="status">{tab ? statusText : m(msg("Browser"))}</span>{tab && <span className="block truncate">{profileLabel(tab.profileId)}</span>}{threadTarget(threadId).environmentId && <span className="block">{m(msg("Linked environment"))}</span>}</div>
+      {tab ? control ? <button type="button" onClick={returnControl} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] text-white"><Check size={16} />{controlling ? m(msg("I'm done")) : m(msg("Cancel"))}</button> : <button type="button" onClick={() => { setOwnership(null); setControlTarget(streamKey); }} disabled={state.kind !== "ready" || pending} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-[15px] text-white disabled:opacity-40"><Hand size={16} />{m(msg("Take control"))}</button> : null}
     </footer>
   </div>;
 }
@@ -436,13 +438,13 @@ function DesktopView({ bot, url }: { bot: Bot; url: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  return <div role="dialog" aria-modal="true" aria-label={`${bot.name}’s remote desktop`} className="fixed inset-0 z-50 flex flex-col bg-black text-white" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+  return <div role="dialog" aria-modal="true" aria-label={m(msg("{bot}’s remote desktop", { bot: bot.name }))} className="fixed inset-0 z-50 flex flex-col bg-black text-white" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
     <header className="flex min-h-16 shrink-0 items-center gap-3 px-4 py-3">
-      <button type="button" aria-label="Back to conversation" onClick={close} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10"><ArrowLeft size={23} /></button>
+      <button type="button" aria-label={m(msg("Back to conversation"))} onClick={close} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10"><ArrowLeft size={23} /></button>
       <ActivityAvatar threadId={bot.mainThreadId} status={status} shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={28} />
       <span className="min-w-0 flex-1 truncate text-[18px]">{bot.name}</span>
-      <a href={url} target="_blank" rel="noreferrer" className="shrink-0 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[13px]">Open in new tab</a>
+      <a href={url} target="_blank" rel="noreferrer" className="shrink-0 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[13px]">{m(msg("Open in new tab"))}</a>
     </header>
-    <iframe title={`${bot.name}’s remote desktop`} src={url} allow="clipboard-read; clipboard-write; fullscreen" className="min-h-0 w-full flex-1 border-0 bg-black" />
+    <iframe title={m(msg("{bot}’s remote desktop", { bot: bot.name }))} src={url} allow="clipboard-read; clipboard-write; fullscreen" className="min-h-0 w-full flex-1 border-0 bg-black" />
   </div>;
 }

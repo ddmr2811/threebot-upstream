@@ -4,6 +4,8 @@ import type { MermaidConfig } from "mermaid";
 import { copyText } from "../lib/t3";
 import { Modal } from "./ui";
 import "./MermaidDiagram.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Theme = "light" | "dark";
 type DiagramState = { source: string; theme: Theme } & ({ kind: "loading" } | { kind: "ready"; svg: string } | { kind: "error" });
@@ -144,32 +146,32 @@ export function MermaidDiagram({ source }: { source: string }) {
       if (copyOperation.current === operation) { copyOperation.current = null; setCopyState("copied"); }
     } catch { if (copyOperation.current === operation) { copyOperation.current = null; setCopyState("error"); } }
   };
-  const copyLabel = copyState === "copied" ? "Copied" : copyState === "copying" ? "Copying…" : "Copy diagram source";
-  return <section className="mermaid-card" aria-label="Mermaid diagram" data-diagram-state={state.kind}>
+  const copyLabel = copyState === "copied" ? m(msg("Copied")) : copyState === "copying" ? m(msg("Copying…")) : m(msg("Copy diagram source"));
+  return <section className="mermaid-card" aria-label={m(msg("Mermaid diagram"))} data-diagram-state={state.kind}>
     <div className="mermaid-toolbar">
-      <span>Diagram</span>
-      <button type="button" aria-pressed={sourceVisible} onClick={() => setSourceVisible(!sourceVisible)}>Source</button>
+      <span>{m(msg("Diagram"))}</span>
+      <button type="button" aria-pressed={sourceVisible} onClick={() => setSourceVisible(!sourceVisible)}>{m(msg("Source"))}</button>
       <button type="button" aria-label={copyLabel} title={copyLabel} aria-disabled={copyState === "copying"} onClick={copy}>
         {copyState === "copied" ? <Check size={14} aria-hidden="true" /> : copyState === "copying" ? <LoaderCircle size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       </button>
     </div>
-    {!sourceVisible && (state.kind === "ready" ? <button type="button" className="mermaid-canvas" aria-label="Open diagram preview" onClick={() => { setZoom(1); setPreviewOpen(true); }}><span role="img" aria-label="Rendered diagram" dangerouslySetInnerHTML={{ __html: state.svg }} /></button>
-      : state.kind === "loading" ? <div className="mermaid-status" role="status"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> Rendering diagram…</div>
-      : <div className="mermaid-status" role="alert">{navigator.onLine === false ? "Diagrams need a connection the first time. Reload once you're back online." : "Couldn't render this diagram."}<button type="button" onClick={() => setAttempt((value) => value + 1)}><RotateCcw size={13} aria-hidden="true" /> Try again</button></div>)}
+    {!sourceVisible && (state.kind === "ready" ? <button type="button" className="mermaid-canvas" aria-label={m(msg("Open diagram preview"))} onClick={() => { setZoom(1); setPreviewOpen(true); }}><span role="img" aria-label={m(msg("Rendered diagram"))} dangerouslySetInnerHTML={{ __html: state.svg }} /></button>
+      : state.kind === "loading" ? <div className="mermaid-status" role="status"><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> {m(msg("Rendering diagram…"))}</div>
+      : <div className="mermaid-status" role="alert">{navigator.onLine === false ? m(msg("Diagrams need a connection the first time. Reload once you're back online.")) : m(msg("Couldn't render this diagram."))}<button type="button" onClick={() => setAttempt((value) => value + 1)}><RotateCcw size={13} aria-hidden="true" /> {m(msg("Try again"))}</button></div>)}
     {(sourceVisible || state.kind === "error") && <pre className="mermaid-source"><code>{source}</code></pre>}
-    {copyState === "error" && <div className="mermaid-copy-error" role="alert">Couldn't copy source. Try again.</div>}
-    <span role="status" className="sr-only">{copyState === "copied" ? "Diagram source copied." : ""}</span>
-    {previewOpen && state.kind === "ready" && <Modal title="Diagram" onClose={() => setPreviewOpen(false)} className="mermaid-preview">
+    {copyState === "error" && <div className="mermaid-copy-error" role="alert">{m(msg("Couldn't copy source. Try again."))}</div>}
+    <span role="status" className="sr-only">{copyState === "copied" ? m(msg("Diagram source copied.")) : ""}</span>
+    {previewOpen && state.kind === "ready" && <Modal title={m(msg("Diagram"))} onClose={() => setPreviewOpen(false)} className="mermaid-preview">
       <div className="mermaid-preview-tools">
-        <button type="button" aria-label="Zoom out" disabled={zoom <= .5} onClick={() => setZoom((value) => Math.max(.5, value - .25))}>−</button>
-        <button type="button" aria-label="Reset zoom" onClick={() => setZoom(1)}><span aria-label="Zoom level">{Math.round(zoom * 100)}%</span></button>
-        <button type="button" aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom((value) => Math.min(3, value + .25))}>+</button>
-        <button type="button" aria-label="Fit to screen" title="Fit to screen" onClick={fit}><Maximize size={18} /></button>
-        <button type="button" aria-label="Download diagram as PNG" title="Download diagram as PNG" disabled={exporting} onClick={() => void download()}><Download size={18} /></button>
+        <button type="button" aria-label={m(msg("Zoom out"))} disabled={zoom <= .5} onClick={() => setZoom((value) => Math.max(.5, value - .25))}>−</button>
+        <button type="button" aria-label={m(msg("Reset zoom"))} onClick={() => setZoom(1)}><span aria-label={m(msg("Zoom level"))}>{Math.round(zoom * 100)}%</span></button>
+        <button type="button" aria-label={m(msg("Zoom in"))} disabled={zoom >= 3} onClick={() => setZoom((value) => Math.min(3, value + .25))}>+</button>
+        <button type="button" aria-label={m(msg("Fit to screen"))} title={m(msg("Fit to screen"))} onClick={fit}><Maximize size={18} /></button>
+        <button type="button" aria-label={m(msg("Download diagram as PNG"))} title={m(msg("Download diagram as PNG"))} disabled={exporting} onClick={() => void download()}><Download size={18} /></button>
       </div>
-      {exportError && <p role="alert" className="mermaid-copy-error">Couldn't export diagram</p>}
-      <div ref={stage} className="mermaid-preview-stage" tabIndex={0} aria-label="Diagram preview">
-        <div className="mermaid-preview-drawing" style={{ width: `${zoom * 100}%` }} role="img" aria-label="Rendered diagram" dangerouslySetInnerHTML={{ __html: state.svg }} />
+      {exportError && <p role="alert" className="mermaid-copy-error">{m(msg("Couldn't export diagram"))}</p>}
+      <div ref={stage} className="mermaid-preview-stage" tabIndex={0} aria-label={m(msg("Diagram preview"))}>
+        <div className="mermaid-preview-drawing" style={{ width: `${zoom * 100}%` }} role="img" aria-label={m(msg("Rendered diagram"))} dangerouslySetInnerHTML={{ __html: state.svg }} />
       </div>
     </Modal>}
   </section>;

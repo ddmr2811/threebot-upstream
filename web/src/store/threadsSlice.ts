@@ -17,6 +17,8 @@ import { get, set, storeShared, useApp, type Attachment, type ThreadData } from 
 import { botReferenceKey, isSnoozed, previewForThread, refreshPreviews, schedulePreviews } from "./botsSlice";
 import { linkedOnly } from "./authSlice";
 import { select, toast } from "./uiSlice";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export { t3http, environmentT3, environmentHttp, threadClient, threadKey, threadTarget };
 
@@ -186,7 +188,7 @@ async function waitingNotification(thread: ThreadShell) {
   }
   const owner = botByThread(thread);
   if (!owner || owner.notifications === false || owner.hidden || watchingThread(owner, thread.id)) return;
-  return notify(owner, isSideChat(thread) ? "A side chat is waiting for you" : "Waiting for you", "waiting", thread.id);
+  return notify(owner, isSideChat(thread) ? m(msg("A side chat is waiting for you")) : m(msg("Waiting for you")), "waiting", thread.id);
 }
 
 function closeAnsweredNotifications() {
@@ -217,12 +219,12 @@ export async function completionNotification(completed: ThreadShell) {
     const alerts = effectiveAlerts(get().routineAlerts[routine.task.id], routinePlace(routine.task, routine.bot));
     if ((failed && !alerts.failed) || (!failed && !alerts.finished)) return;
     if (watchingThread(routine.bot, completed.id)) return;
-    const body = failed ? "The run failed" : fresh ? preview.text.slice(0, 140) : "Finished";
+    const body = failed ? m(msg("The run failed")) : fresh ? preview.text.slice(0, 140) : m(msg("Finished"));
     return notifyRoutine(routine.bot, routine.task, failed ? "failed" : "finished", completed.id, body);
   }
   const bot = botByThread(completed);
   if (!bot || failed || bot.notifications === false || bot.hidden || watchingThread(bot, completed.id)) return;
-  return notify(bot, fresh ? preview.text.slice(0, 140) : "Finished", "finished", completed.id);
+  return notify(bot, fresh ? preview.text.slice(0, 140) : m(msg("Finished")), "finished", completed.id);
 }
 
 async function notify(bot: Bot, body: string, kind: "finished" | "waiting", threadId: string) {
@@ -434,7 +436,7 @@ export async function loadOlderMessages(threadId: string): Promise<boolean> {
     patchThread(threadId, (d) => ({ ...d, items: { ...older, ...d.items }, historyCursor: page.nextCursor ?? null, hasMoreHistory: page.hasMoreHistory === true && typeof page.nextCursor === "string" }));
     return Object.keys(older).length > 0;
   } catch (error) {
-    toast(error instanceof Error ? error.message : "Couldn't load earlier messages");
+    toast(error instanceof Error ? error.message : m(msg("Couldn't load earlier messages")));
     return false;
   } finally {
     olderLoads.delete(threadId);
@@ -476,7 +478,7 @@ function subscribedThread(threadId: string, bounded: boolean) {
   const handle = openThreadStream(threadId, bounded);
   void handle.done.catch((error: unknown) => {
     patchThread(threadId, (data) => ({ ...data, loaded: true }));
-    toast(error instanceof Error ? error.message : "Couldn't read this conversation");
+    toast(error instanceof Error ? error.message : m(msg("Couldn't read this conversation")));
   });
   return handle;
 }
@@ -557,7 +559,7 @@ export async function sendMessage(slug: string, text: string, attachments: Attac
   if (attachments.some((attachment) => attachment.environmentId !== threadTarget(threadId).environmentId)) throw new Error("Upload attachments to the conversation’s machine before sending");
   if ((typeof navigator !== "undefined" && navigator.onLine === false) || get().offline) {
     queueOutboxMessage({ id: messageId, threadId, text, attachments, fresh });
-    toast("Offline — message queued and will send when connected");
+    toast(m(msg("Offline — message queued and will send when connected")));
     return;
   }
   await dispatchMessage(threadId, text, attachments, messageId, fresh);
@@ -591,8 +593,8 @@ export function canStartFresh(threadId: string | null, state = get()) {
 
 export async function forceStopThread(threadId: string, runId: string) {
   const result = await threadClient(threadId).call<{ outcome?: string; sharedWithThreadIds?: string[] }>("orchestration.forceStopThread", { threadId: threadTarget(threadId).threadId, runId });
-  if (result?.outcome === "releasing") toast("Stopped. The agent is still shutting down.");
-  else if (result?.outcome === "shared") toast("Stopped. The agent process kept running because other threads share it.");
+  if (result?.outcome === "releasing") toast(m(msg("Stopped. The agent is still shutting down.")));
+  else if (result?.outcome === "shared") toast(m(msg("Stopped. The agent process kept running because other threads share it.")));
 }
 
 function liveOnly(threadId: string) {
@@ -665,7 +667,7 @@ export async function loadArchivedThreads() {
     const snapshot = await t3.call<{ threads: ThreadShell[]; projects: ProjectShell[] }>("orchestration.getArchivedShellSnapshot", {});
     const archivedThreads = Object.fromEntries(snapshot.threads.filter((t) => !isDrawingJob(t)).map((t) => [t.id, t]));
     set((s) => ({ archiveError: null, archivedThreads: { ...Object.fromEntries(Object.entries(s.archivedThreads).filter(([id]) => !!threadTarget(id).environmentId)), ...archivedThreads }, threads: { ...Object.fromEntries(Object.entries(s.threads).filter(([id,t]) => !!threadTarget(id).environmentId || !t.archivedAt)), ...archivedThreads }, projects: { ...s.projects, ...Object.fromEntries(snapshot.projects.map((p) => [p.id, p])) } }));
-  } catch (error) { set({ archiveError: error instanceof Error ? error.message : "Couldn't load archived conversations" }); }
+  } catch (error) { set({ archiveError: error instanceof Error ? error.message : m(msg("Couldn't load archived conversations")) }); }
 }
 export async function loadOlderDone() {
   if (!get().runtimeFeatures.shellOlderSettled) throw new Error("This T3 server does not support older done conversations");
@@ -688,7 +690,7 @@ let sideChatStarting = false;
 export async function startSideChat(bot: Bot, parentThreadId: string, prompt = "") {
   if (sideChatStarting) return false;
   if (!get().runtimeFeatures.sideChats || !canStartSideChat(get().threads[parentThreadId])) {
-    toast("Side chats aren't available in this conversation");
+    toast(m(msg("Side chats aren't available in this conversation")));
     return false;
   }
   sideChatStarting = true;
@@ -702,7 +704,7 @@ export async function startSideChat(bot: Bot, parentThreadId: string, prompt = "
     return true;
   } catch (error) {
     discard();
-    toast(error instanceof Error ? error.message : "Couldn't start a side chat");
+    toast(error instanceof Error ? error.message : m(msg("Couldn't start a side chat")));
     return false;
   } finally {
     sideChatStarting = false;
@@ -744,14 +746,14 @@ export async function navigateSearchHit(bot: Bot, hit: { threadId: string; messa
     const result = await threadClient(hit.threadId).call<{ match: { entryId: string } | null }>("orchestration.searchThread", { threadId: threadTarget(hit.threadId).threadId, query: hit.query });
     entryId = result.match?.entryId;
   }
-  if (!entryId) { toast("Opened the conversation; this server did not identify the matching entry"); return; }
+  if (!entryId) { toast(m(msg("Opened the conversation; this server did not identify the matching entry"))); return; }
   const id = entryId;
   for (let wait = 0; wait < 100 && !get().threadData[hit.threadId]?.loaded; wait++) await new Promise((resolve) => setTimeout(resolve, 100));
   for (let page = 0; page < 50 && current() && !get().threadData[hit.threadId]?.items[id] && get().threadData[hit.threadId]?.hasMoreHistory; page++) {
     if (!(await loadOlderMessages(hit.threadId))) break;
   }
   const observer = new MutationObserver(reveal);
-  const timer = setTimeout(() => { observer.disconnect(); toast("Opened the conversation; the matching entry could not be displayed"); }, 10000);
+  const timer = setTimeout(() => { observer.disconnect(); toast(m(msg("Opened the conversation; the matching entry could not be displayed"))); }, 10000);
   function reveal() {
     if (!current()) { observer.disconnect(); clearTimeout(timer); return; }
     const entries = Array.from(document.querySelectorAll<HTMLElement>("[data-chat-entry]"));

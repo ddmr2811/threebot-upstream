@@ -16,6 +16,9 @@ import { finishQuestionDraft, questionDraft } from "../lib/questionDrafts";
 import "./RequestCards.css";
 import "./AutomatedCard.css";
 import "./PageCard.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { useI18n } from "../i18n/runtime";
 
 export function DateSep({ label }: { label: string }) {
   return <div className="py-3 text-center text-[12px] text-muted">{label}</div>;
@@ -43,19 +46,19 @@ export function EventLine({ entry }: { entry: Extract<Entry, { kind: "event" }> 
 }
 
 const ROUTINE_STATE_LABEL = {
-  finished: "Completed",
-  failed: "Failed",
-  waiting: "Needs attention",
-  running: "Running…",
-  stopped: "Stopped",
-  unavailable: "Result unavailable",
+  finished: msg("Completed"),
+  failed: msg("Failed"),
+  waiting: msg("Needs attention"),
+  running: msg("Running…"),
+  stopped: msg("Stopped"),
+  unavailable: msg("Result unavailable"),
 } as const;
 
 /** A routine's report, derived from T3's run; it is not a model turn and never wakes the Bot. */
 export function RoutineReportLine({ entry, bot }: { entry: Extract<Entry, { kind: "routine-report" }>; bot: Bot }) {
-  const state = ROUTINE_STATE_LABEL[entry.state];
+  const state = m(ROUTINE_STATE_LABEL[entry.state]);
   return (
-    <div role="group" aria-label={`${bot.name}, routine ${entry.title}: ${state}`} className="fade-up flex flex-wrap items-center justify-start gap-x-2 gap-y-1 py-2 text-left text-[13px] text-muted sm:justify-center sm:text-center">
+    <div role="group" aria-label={m(msg("{bot}, routine {title}: {state}", { bot: bot.name, title: entry.title, state }))} className="fade-up flex flex-wrap items-center justify-start gap-x-2 gap-y-1 py-2 text-left text-[13px] text-muted sm:justify-center sm:text-center">
       <Clock size={13} className="shrink-0 opacity-80" aria-hidden="true" />
       <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={14} />
       <span className="sr-only">{bot.name}</span>
@@ -63,7 +66,7 @@ export function RoutineReportLine({ entry, bot }: { entry: Extract<Entry, { kind
       <span className={clsx("shrink-0", entry.state === "failed" ? "text-danger" : entry.state === "waiting" ? "text-attention" : entry.state === "running" ? "text-muted" : "text-fg")}>{state}</span>
       <span className={clsx("line-clamp-2 min-w-0 flex-1 sm:line-clamp-1 sm:flex-none", entry.state === "failed" ? "text-danger" : "text-fg")}>{entry.summary}</span>
       <time dateTime={entry.at} className="shrink-0 text-[12px]">{timeAgo(entry.at)}</time>
-      {entry.threadId && <button type="button" aria-label={`Open the ${entry.title} conversation`} className="inline-flex min-h-6 min-w-6 shrink-0 items-center px-1 underline underline-offset-2 hover:text-fg max-sm:min-h-11" onClick={() => selectThread(bot, entry.threadId!)}>Open</button>}
+      {entry.threadId && <button type="button" aria-label={m(msg("Open the {title} conversation", { title: entry.title }))} className="inline-flex min-h-6 min-w-6 shrink-0 items-center px-1 underline underline-offset-2 hover:text-fg max-sm:min-h-11" onClick={() => selectThread(bot, entry.threadId!)}>{m(msg("Open"))}</button>}
     </div>
   );
 }
@@ -74,7 +77,7 @@ export function AutomatedCard({ entry }: { entry: Extract<Entry, { kind: "automa
     <div className="automated-head">
       {fromBot ? <Avatar shape={fromBot.shape} color={fromBot.color} picture={fromBot.avatarImage} size={20} /> : <Clock size={15} aria-hidden="true" />}
       <span className="automated-title">{message.summary}</span>
-      <span className="automated-from">From {message.from}</span>
+      <span className="automated-from">{m(msg("From {name}", { name: message.from }))}</span>
     </div>
     {message.issues.length > 0 && <ul className="automated-issues">
       {message.issues.map((issue) => <li key={issue.id} data-level={issue.level} title={issue.detail}>
@@ -85,7 +88,7 @@ export function AutomatedCard({ entry }: { entry: Extract<Entry, { kind: "automa
       </li>)}
     </ul>}
     <details className="automated-details">
-      <summary>Instructions</summary>
+      <summary>{m(msg("Instructions"))}</summary>
       <div className="automated-body">{message.text}</div>
     </details>
   </div>;
@@ -133,7 +136,7 @@ function useRequestResponse(pending: boolean) {
 function ResponseFeedback({ pending, state }: { pending: boolean; state: ResponseState }) {
   if (!pending || state === "idle") return null;
   return <div role={state === "error" ? "alert" : "status"} className={clsx("px-2.5 pt-2 pb-1 text-[12.5px]", state === "error" ? "text-danger" : "text-muted")}>
-    {state === "error" ? "Couldn't send your response. Try again." : state === "submitting" ? "Sending response…" : "Response sent. Waiting for confirmation…"}
+    {state === "error" ? m(msg("Couldn't send your response. Try again.")) : state === "submitting" ? m(msg("Sending response…")) : m(msg("Response sent. Waiting for confirmation…"))}
   </div>;
 }
 
@@ -150,14 +153,14 @@ function ApprovalRequestCard({ entry, threadId }: ApprovalProps) {
   const response = useRequestResponse(pending);
   const decided = approvalDecision(item, request);
   const options = approvalOptions(item.options);
-  const kindLabel: Record<string, string> = { command: "Run a command", "file-change": "Change files", "file-read": "Read files", permission: "Use a tool", "mcp-elicitation": "Use a connected app" };
-  const statusLabel = pending ? "Waiting for you" : status === "expired" ? "Expired" : status === "cancelled" || decided === "cancel" ? "Cancelled" : status === "unavailable" ? "Unavailable" : decided === "decline" ? "Denied" : decided ? "Allowed" : "Resolved";
+  const kindLabel: Record<string, string> = { command: m(msg("Run a command")), "file-change": m(msg("Change files")), "file-read": m(msg("Read files")), permission: m(msg("Use a tool")), "mcp-elicitation": m(msg("Use a connected app")) };
+  const statusLabel = pending ? m(msg("Waiting for you")) : status === "expired" ? m(msg("Expired")) : status === "cancelled" || decided === "cancel" ? m(msg("Cancelled")) : status === "unavailable" ? m(msg("Unavailable")) : decided === "decline" ? m(msg("Denied")) : decided ? m(msg("Allowed")) : m(msg("Resolved"));
   const act = (decision: ApprovalDecision) => response.send(() => respondRequest(threadId, request?.id ?? item.requestId, decision));
   return (
     <CardShell>
-      <CardHeader icon={<ShieldAlert size={14} />} title="Review an action" status={statusLabel} />
+      <CardHeader icon={<ShieldAlert size={14} />} title={m(msg("Review an action"))} status={statusLabel} />
       <div className="rounded-[13px] bg-card-inner px-3.5 py-3">
-        <div className="text-[14px]">{item.title || kindLabel[item.requestKind] || "Approve this action?"}</div>
+        <div className="text-[14px]">{item.title || kindLabel[item.requestKind] || m(msg("Approve this action?"))}</div>
         {item.reason && <div className="mt-1 text-[13px] text-muted">{item.reason}</div>}
         {item.prompt && <pre className="mt-2.5 max-h-48 overflow-auto rounded-lg bg-active px-3 py-2 font-mono text-[12px] whitespace-pre-wrap" style={item.requestKind === "command" && item.nativeItemRef?.driver === "antigravity" ? { overflowWrap: "anywhere" } : undefined}>{item.prompt}</pre>}
       </div>
@@ -231,12 +234,12 @@ function QuestionRequestCard({ entry, threadId }: QuestionProps) {
   const customAnswer = showCustom ? customQuestionAnswer(q, custom) : null;
   const currentAnswer = customAnswer ?? (Array.isArray(selection) ? selection.length ? selection : null : typeof selection === "string" && selection.length ? selection : null);
   const submitCurrent = () => { if (currentAnswer !== null) submit({ ...draft.getSnapshot().answers, [q.id]: currentAnswer }); };
-  const statusLabel = resolved ? "Answered" : status === "expired" ? "Expired" : status === "cancelled" ? "Cancelled" : status === "unavailable" ? "Unavailable" : "Waiting for you";
+  const statusLabel = resolved ? m(msg("Answered")) : status === "expired" ? m(msg("Expired")) : status === "cancelled" ? m(msg("Cancelled")) : status === "unavailable" ? m(msg("Unavailable")) : m(msg("Waiting for you"));
   const customField = {
     ref: (element: HTMLInputElement | HTMLTextAreaElement | null) => { editor.current = element; },
     disabled: response.disabled, value: custom,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => draft.setCustom({ custom: event.target.value, question: q }),
-    placeholder: "Your own answer", "aria-label": "Your own answer", className: "question-custom-editor",
+    placeholder: m(msg("Your own answer")), "aria-label": m(msg("Your own answer")), className: "question-custom-editor",
   };
   const revealCustom = () => {
     if (!canEdit()) return;
@@ -252,16 +255,16 @@ function QuestionRequestCard({ entry, threadId }: QuestionProps) {
   const picked = checklist && Array.isArray(selection) ? selection.map((value) => q.options.find((option) => (option.value ?? option.label) === value)?.label ?? value) : [];
 
   return (
-    <section className={clsx("question-card fade-up", resolved && "question-card-answered")} aria-label={resolved ? "Answered question" : "Question"} data-question-status={status}>
+    <section className={clsx("question-card fade-up", resolved && "question-card-answered")} aria-label={resolved ? m(msg("Answered question")) : m(msg("Question"))} data-question-status={status}>
       <div className="question-card-header">
         <h3 className="question-card-title">{q.question}</h3>
-        {pending && request?.responseCapability?.type === "message" && <button type="button" disabled={response.disabled} onClick={() => response.send(() => dismissQuestion(threadId, request.id), true)} className="question-dismiss" aria-label="Dismiss"><X size={18} /></button>}
+        {pending && request?.responseCapability?.type === "message" && <button type="button" disabled={response.disabled} onClick={() => response.send(() => dismissQuestion(threadId, request.id), true)} className="question-dismiss" aria-label={m(msg("Dismiss"))}><X size={18} /></button>}
       </div>
-      {resolved && <span className="sr-only">Answered</span>}
+      {resolved && <span className="sr-only">{m(msg("Answered"))}</span>}
       {!pending && !resolved && <p className="question-terminal-status">{statusLabel}</p>}
-      {pending && q.multiSelect && <p className="question-hint">Choose all that apply</p>}
-      {takeOver && <div className="pb-2"><Pill onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="w-full"><Monitor size={14} /> Take over</Pill></div>}
-      {resolved && <div className="question-answer-summary"><span>Your answer</span><p>{values.map(value => q.options.find(option => (option.value ?? option.label) === value)?.label ?? value).join(", ")}</p></div>}
+      {pending && q.multiSelect && <p className="question-hint">{m(msg("Choose all that apply"))}</p>}
+      {takeOver && <div className="pb-2"><Pill onClick={() => openDialog({ kind: "computer", slug: bot.slug })} className="w-full"><Monitor size={14} /> {m(msg("Take over"))}</Pill></div>}
+      {resolved && <div className="question-answer-summary"><span>{m(msg("Your answer"))}</span><p>{values.map(value => q.options.find(option => (option.value ?? option.label) === value)?.label ?? value).join(", ")}</p></div>}
       {/* Short choices are small pills in a row, with what they mean in one quiet line underneath. */}
       <div className="question-options" data-layout={row ? "row" : "stack"} data-checklist={checklist || undefined}>
         {q.options.map((option, index) => {
@@ -276,20 +279,20 @@ function QuestionRequestCard({ entry, threadId }: QuestionProps) {
         {pending && q.allowCustomAnswer && (showCustom
           ? <form onSubmit={(event) => { event.preventDefault(); submitCurrent(); }} className="question-custom-form">
               {q.initialAnswer !== undefined ? <textarea {...customField} rows={4} /> : <input {...customField} />}
-              {!showFooter && <Pill type="submit" disabled={currentAnswer === null || response.disabled}>Send</Pill>}
+              {!showFooter && <Pill type="submit" disabled={currentAnswer === null || response.disabled}>{m(msg("Send"))}</Pill>}
             </form>
-          : <button type="button" disabled={response.disabled} onClick={revealCustom} className="question-custom-trigger">Something else</button>)}
+          : <button type="button" disabled={response.disabled} onClick={revealCustom} className="question-custom-trigger">{m(msg("Something else"))}</button>)}
       </div>
       {row && pending && notes && <p className="question-option-notes">{notes}</p>}
-      {picked.length > 0 && <ul className="question-picked" aria-label="Picked">{picked.map((label, index) => <li key={index}>{label}</li>)}</ul>}
+      {picked.length > 0 && <ul className="question-picked" aria-label={m(msg("Picked"))}>{picked.map((label, index) => <li key={index}>{label}</li>)}</ul>}
       {showFooter && <div className="question-card-footer">
-        {multiple && <div role="status" className="question-progress" aria-label={`Question ${activeStep + 1} of ${questions.length}`}><span className="question-step-label">Step {activeStep + 1} of {questions.length}</span>{questions.map((question, index) => <span key={question.id} aria-hidden="true" className="question-progress-dot" data-active={index === activeStep} />)}</div>}
+        {multiple && <div role="status" className="question-progress" aria-label={m(msg("Question {step} of {count}", { step: activeStep + 1, count: questions.length }))}><span className="question-step-label">{m(msg("Step {step} of {count}", { step: activeStep + 1, count: questions.length }))}</span>{questions.map((question, index) => <span key={question.id} aria-hidden="true" className="question-progress-dot" data-active={index === activeStep} />)}</div>}
         <div className="question-navigation-actions">
-          {pending && activeStep > 0 && <Pill variant="soft" className="question-navigation" disabled={response.disabled} onClick={() => draft.back({ question: q, previousQuestion: questions[step - 1] })}>Back</Pill>}
-          {pending && <Pill className="question-navigation" disabled={response.disabled || currentAnswer === null} onClick={submitCurrent}>{last ? "Done" : "Next"}</Pill>}
+          {pending && activeStep > 0 && <Pill variant="soft" className="question-navigation" disabled={response.disabled} onClick={() => draft.back({ question: q, previousQuestion: questions[step - 1] })}>{m(msg("Back"))}</Pill>}
+          {pending && <Pill className="question-navigation" disabled={response.disabled || currentAnswer === null} onClick={submitCurrent}>{last ? m(msg("Done")) : m(msg("Next"))}</Pill>}
           {resolved && <>
-            <Pill variant="soft" className="question-navigation" disabled={activeStep === 0} onClick={() => setReviewStep(activeStep - 1)}>Back</Pill>
-            <Pill className="question-navigation" disabled={last} onClick={() => setReviewStep(activeStep + 1)}>Next</Pill>
+            <Pill variant="soft" className="question-navigation" disabled={activeStep === 0} onClick={() => setReviewStep(activeStep - 1)}>{m(msg("Back"))}</Pill>
+            <Pill className="question-navigation" disabled={last} onClick={() => setReviewStep(activeStep + 1)}>{m(msg("Next"))}</Pill>
           </>}
         </div>
       </div>}
@@ -326,16 +329,16 @@ function SecretRequestCard({ entry, threadId }: SecretProps) {
   useEffect(() => { if (!pending) clearPrivateInput(); }, [pending]);
   const save = (secret: string | null) => response.send(() => answerSecret(threadId, item.id, secret), clearPrivateInput);
   const link = pending ? secretLink(item) : null;
-  const statusLabel = status === "saved" ? "Saved securely" : status === "declined" ? "Declined" : status === "cancelled" ? "Cancelled" : status === "expired" ? "Expired" : pending ? "Waiting for you" : "Unavailable";
+  const statusLabel = status === "saved" ? m(msg("Saved securely")) : status === "declined" ? m(msg("Declined")) : status === "cancelled" ? m(msg("Cancelled")) : status === "expired" ? m(msg("Expired")) : pending ? m(msg("Waiting for you")) : m(msg("Unavailable"));
   return (
     <CardShell>
-      <CardHeader icon={<KeyRound size={14} />} title={item.label || "Secret"} status={statusLabel} />
+      <CardHeader icon={<KeyRound size={14} />} title={item.label || m(msg("Secret"))} status={statusLabel} />
       <div className="rounded-[13px] bg-card-inner px-3 py-2.5">
         {item.reason && <div className="mb-2 text-[13px] text-muted">{item.reason}</div>}
         {link && (
           <div className="mb-2.5 flex min-w-0 flex-col items-start gap-1">
             <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-pill-soft px-3.5 text-[13px] font-medium text-fg hover:bg-active">
-              <span className="truncate">Open {link.host}</span><ExternalLink size={13} className="shrink-0" />
+              <span className="truncate">{m(msg("Open {name}", { name: link.host }))}</span><ExternalLink size={13} className="shrink-0" />
             </a>
             {/* A link found in the reason is already shown there. */}
             {typeof item.url === "string" && <div className="font-mono text-[11.5px] break-all text-faint">{link.href}</div>}
@@ -344,18 +347,18 @@ function SecretRequestCard({ entry, threadId }: SecretProps) {
         {pending ? (
           <form onSubmit={(e) => { e.preventDefault(); const secret = privateInput.current?.value; if (secret) void save(secret); }} className="flex items-center gap-2">
             <Lock size={14} className="text-muted" />
-            <input ref={attachPrivateInput} type="password" autoComplete="off" disabled={response.disabled} onChange={(e) => setHasValue(e.target.value.length > 0)} placeholder={item.placeholder || "Paste it here"} aria-label={item.label || "Secret"} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
-            <Pill type="submit" disabled={!hasValue || response.disabled}>Save securely</Pill>
+            <input ref={attachPrivateInput} type="password" autoComplete="off" disabled={response.disabled} onChange={(e) => setHasValue(e.target.value.length > 0)} placeholder={item.placeholder || m(msg("Paste it here"))} aria-label={item.label || m(msg("Secret"))} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
+            <Pill type="submit" disabled={!hasValue || response.disabled}>{m(msg("Save securely"))}</Pill>
           </form>
         ) : (
           <div className="flex items-center gap-2 text-[13px] text-muted">
-            {status === "saved" ? <><Check size={14} /> Saved securely and kept private</> : "No secret was shared"}
+            {status === "saved" ? <><Check size={14} /> {m(msg("Saved securely and kept private"))}</> : m(msg("No secret was shared"))}
           </div>
         )}
       </div>
       <div className="px-2.5 pt-1.5 pb-0.5 text-[11.5px] text-faint">
-        Stored securely, never shown in the conversation.
-        {pending && <button disabled={response.disabled} onClick={() => save(null)} className="ml-2 underline hover:text-fg disabled:opacity-40">Decline</button>}
+        {m(msg("Stored securely, never shown in the conversation."))}
+        {pending && <button disabled={response.disabled} onClick={() => save(null)} className="ml-2 underline hover:text-fg disabled:opacity-40">{m(msg("Decline"))}</button>}
       </div>
       <ResponseFeedback pending={pending} state={response.state} />
     </CardShell>
@@ -364,6 +367,7 @@ function SecretRequestCard({ entry, threadId }: SecretProps) {
 
 // ---------- subagent ----------
 export const SubagentCard = memo(function SubagentCard({ entry, bot, threadId }: { entry: Extract<Entry, { kind: "subagent" }>; bot: Bot; threadId: string }) {
+  useI18n();
   return <div className="subagent-card fade-up w-full max-w-[560px]"><SubagentRow bot={bot} parentThreadId={threadId} item={entry.item} /></div>;
 }, (previous, next) => previous.entry.item === next.entry.item && previous.threadId === next.threadId && sameTaskBot(previous.bot, next.bot));
 
@@ -377,7 +381,7 @@ export function FileCard({ entry, bot, onOpen }: { entry: Extract<Entry, { kind:
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[14px]">{name}</span>
-        <span className="block truncate text-[12px] text-muted">{bot.name}'s Library</span>
+        <span className="block truncate text-[12px] text-muted">{m(msg("{bot}'s Library", { bot: bot.name }))}</span>
       </span>
     </button>
   );
@@ -403,10 +407,10 @@ export function ToolImage({ entry, threadId, botName }: { entry: Extract<Entry, 
   };
   return (
     <CardShell className="max-w-[420px]">
-      <CardHeader icon={<Monitor size={14} />} title="Computer" status="Done" />
+      <CardHeader icon={<Monitor size={14} />} title={m(msg("Computer"))} status={m(msg("Done"))} />
       {/* The picture may be this device's copy; the original opens from a URL signed now. */}
-      <button type="button" aria-label={`Open ${botName}'s screen`} className="block w-full cursor-pointer overflow-hidden rounded-[13px] bg-card-inner p-0" onClick={openOriginal} onAuxClick={(event) => { if (event.button === 1) openOriginal(); }}>
-        <img src={url} alt={`${botName}'s screen`} className="w-full" />
+      <button type="button" aria-label={m(msg("Open {bot}'s screen", { bot: botName }))} className="block w-full cursor-pointer overflow-hidden rounded-[13px] bg-card-inner p-0" onClick={openOriginal} onAuxClick={(event) => { if (event.button === 1) openOriginal(); }}>
+        <img src={url} alt={m(msg("{bot}'s screen", { bot: botName }))} className="w-full" />
       </button>
     </CardShell>
   );
@@ -472,7 +476,7 @@ function PagePreview({ entry }: { entry: PageEntry }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const dark = useSyncExternalStore(subscribePageTheme, pageIsDark, () => false);
-  const title = entry.title.trim() || "Untitled page";
+  const title = entry.title.trim() || m(msg("Untitled page"));
   const doc = load.kind === "ready" ? themedPage(load.html, dark) : null;
 
   useEffect(() => {
@@ -524,15 +528,15 @@ function PagePreview({ entry }: { entry: PageEntry }) {
         <div className="page-card-preview">
           <iframe ref={frame} srcDoc={doc} title={title} sandbox="allow-scripts" style={{ height }} />
         </div>
-        <button ref={opener} type="button" onClick={() => setFull(true)} className="page-card-expand" aria-label={`Open page, ${title}`} title="Open full screen"><Maximize2 size={16} aria-hidden="true" /></button>
+        <button ref={opener} type="button" onClick={() => setFull(true)} className="page-card-expand" aria-label={m(msg("Open page, {title}", { title }))} title={m(msg("Open full screen"))}><Maximize2 size={16} aria-hidden="true" /></button>
       </> : <div className="page-card-placeholder">
-        {load.kind === "error" ? <div role="alert"><p>Couldn't load this page.</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Retry</button></div> : <span role="status" aria-label="Loading page"><Spinner /></span>}
+        {load.kind === "error" ? <div role="alert"><p>{m(msg("Couldn't load this page."))}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>{m(msg("Retry"))}</button></div> : <span role="status" aria-label={m(msg("Loading page"))}><Spinner /></span>}
       </div>}
       {full && doc && load.kind === "ready" && <dialog ref={dialog} className="page-viewer" aria-label={title} onCancel={event => { event.preventDefault(); setFull(false); }} onClose={() => setFull(false)}>
         <div className="page-viewer-header">
-          <button ref={close} type="button" onClick={() => setFull(false)} className="page-viewer-action" aria-label="Close page"><X size={22} /></button>
+          <button ref={close} type="button" onClick={() => setFull(false)} className="page-viewer-action" aria-label={m(msg("Close page"))}><X size={22} /></button>
           <span className="page-viewer-title">{title}</span>
-          <a href={load.url} target="_blank" rel="noreferrer" className="page-viewer-action" aria-label="Open in new tab"><ExternalLink size={20} /></a>
+          <a href={load.url} target="_blank" rel="noreferrer" className="page-viewer-action" aria-label={m(msg("Open in new tab"))}><ExternalLink size={20} /></a>
         </div>
         <div className="page-viewer-content">
           <iframe srcDoc={doc} title={title} sandbox="allow-scripts allow-popups" />

@@ -7,6 +7,8 @@ import type { Bot } from "../lib/types";
 import { archivedInT3, select, useApp } from "../store";
 import { botRole, comparePinnedBots } from "../lib/botRoles";
 import { Avatar } from "./Avatar";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Point = { x: number; y: number };
 
@@ -112,23 +114,23 @@ export function BotMap({ narrow, onBack }: { narrow: boolean; onBack: () => void
         <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={leads.includes(bot) ? 46 : 36} role={botRole(bot)} still />
       </span>
       <span className="text-xs leading-4">{bot.name}</span>
-      <span className="text-[11px] text-muted">{count.out} out · {count.in} in</span>
+      <span className="text-[11px] text-muted">{m(msg("{sent} out · {received} in", { sent: count.out, received: count.in }))}</span>
     </button>;
   };
 
-  return <section aria-label="Map" className="flex min-w-0 flex-1 flex-col bg-chat">
+  return <section aria-label={m(msg("Map"))} className="flex min-w-0 flex-1 flex-col bg-chat">
     <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-      <button type="button" aria-label="Back" onClick={onBack} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-hover">
+      <button type="button" aria-label={m(msg("Back"))} onClick={onBack} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-hover">
         <ArrowLeft size={20} aria-hidden="true" />
       </button>
-      <h1 className="text-lg font-semibold">Map</h1>
+      <h1 className="text-lg font-semibold">{m(msg("Map"))}</h1>
     </header>
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 py-5">
       <p className="mx-auto mb-5 max-w-[1200px] text-sm text-muted">
-        {visible.length ? "Hover or tap a Bot to see its message connections. Click, or tap again, to open it." : "No Bots to show."}
+        {visible.length ? m(msg("Hover or tap a Bot to see its message connections. Click, or tap again, to open it.")) : m(msg("No Bots to show."))}
       </p>
       {unreadCount > 0 && <p role="status" className="mx-auto mb-5 max-w-[1200px] text-sm text-muted">
-        Still counting messages for {unreadCount} {unreadCount === 1 ? "Bot" : "Bots"}.
+        {m(msg("{count, plural, one {Still counting messages for {count} Bot.} other {Still counting messages for {count} Bots.}}", { count: unreadCount }))}
       </p>}
       <div ref={stage} className="relative mx-auto max-w-[1200px]">
         {active && connections.length > 0 && <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] size-full overflow-visible"

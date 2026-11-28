@@ -9,9 +9,12 @@ import { executorApi, type ExecutorApp } from "../lib/executor";
 import { WorkspaceResourceViewer } from "./WorkspaceResource";
 import type { Bot } from "../lib/types";
 import type { RoomSummary } from "../lib/rooms";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Filter = SearchFilter;
 const FILTERS: Filter[] = ["All", "Messages", "Bots", "Rooms", "Routines", "Files", "Apps"];
+const FILTER_LABELS: Record<Filter, string> = { All: msg("All"), Messages: msg("Messages"), Bots: msg("Bots"), Rooms: msg("Rooms"), Routines: msg("Routines"), Files: msg("Files"), Apps: msg("Apps") };
 const MIN_MESSAGE_QUERY = 2;
 
 type MessageMatch = { threadId: string; projectId: string; snippet: string; messageId?: string };
@@ -65,7 +68,7 @@ export function SearchDialog() {
               const result = await t3.call<{ entries: { path: string; kind: string }[]; truncated: boolean }>("projects.searchEntries", { cwd: bot.workspaceRoot, query: needle.slice(0, 200), limit: 20, kind: "file" });
               for (const entry of result.entries) found.push({ kind: "file", key: `file:${bot.slug}:${entry.path}`, bot, title: entry.path.split("/").at(-1) ?? entry.path, detail: `${bot.name} · ${entry.path}`, path: entry.path });
               if (result.truncated) failures.push(`${bot.name}: more file results are available; narrow your search.`);
-            } catch (error) { failures.push(`${bot.name} files: ${error instanceof Error ? error.message : "Search unavailable"}`); }
+            } catch (error) { failures.push(`${m(msg("{bot} files", { bot: bot.name }))}: ${error instanceof Error ? error.message : m(msg("Search unavailable"))}`); }
           }
         }));
         if (current) setFiles(found);
@@ -91,7 +94,7 @@ export function SearchDialog() {
     }
     if (filter === "All" || filter === "Rooms") {
       for (const room of Object.values(rooms)) {
-        const detail = `${room.members.length} bots · ${room.mode === "roundtable" ? "Roundtable" : "Panel"}`;
+        const detail = `${m(msg("{count} Bots", { count: room.members.length }))} · ${room.mode === "roundtable" ? m(msg("Roundtable")) : m(msg("Panel"))}`;
         if (matching(room.name) || matching(room.description)) found.push({ kind: "room", key: `room:${room.id}`, room, detail });
       }
     }
@@ -108,14 +111,14 @@ export function SearchDialog() {
       }
     }
     if (filter === "All" || filter === "Files") found.push(...files);
-    if (filter === "All" || filter === "Apps") for (const app of apps) if (matching(app.name)) found.push({ kind: "app", key: `app:${app.id}`, title: app.name, detail: app.status === "connected" || app.status === "ready" ? "Installed app" : "Connection needed" });
+    if (filter === "All" || filter === "Apps") for (const app of apps) if (matching(app.name)) found.push({ kind: "app", key: `app:${app.id}`, title: app.name, detail: app.status === "connected" || app.status === "ready" ? m(msg("Installed app")) : m(msg("Connection needed")) });
     if (filter === "All" && needle) {
       const actions: Array<{ id: string; title: string; detail: string; run: () => void }> = [
-        { id: "new-bot", title: "Create New Bot", detail: "Action · New Bot dialog", run: () => openDialog("new-bot") },
-        { id: "projects", title: "Open Projects Board", detail: "Action · Projects page", run: () => { openDialog(null); openProjects(); } },
-        { id: "map", title: "Open Bot Map", detail: "Action · Bot Map", run: () => { openDialog(null); openBotMap(); } },
-        { id: "settings", title: "Open Settings", detail: "Action · Settings", run: () => openDialog("settings") },
-        { id: "auto-review", title: "Toggle Auto-review", detail: "Action · Permissions", run: () => { const cur = useApp.getState().settings?.autoReview !== false; openDialog(null); void saveSettings({ autoReview: !cur }); toast(cur ? "Auto-review off" : "Auto-review on"); } },
+        { id: "new-bot", title: m(msg("Create New Bot")), detail: m(msg("Action · New Bot dialog")), run: () => openDialog("new-bot") },
+        { id: "projects", title: m(msg("Open Projects Board")), detail: m(msg("Action · Projects page")), run: () => { openDialog(null); openProjects(); } },
+        { id: "map", title: m(msg("Open Bot Map")), detail: m(msg("Action · Bot Map")), run: () => { openDialog(null); openBotMap(); } },
+        { id: "settings", title: m(msg("Open Settings")), detail: m(msg("Action · Settings")), run: () => openDialog("settings") },
+        { id: "auto-review", title: m(msg("Toggle Auto-review")), detail: m(msg("Action · Permissions")), run: () => { const cur = useApp.getState().settings?.autoReview !== false; openDialog(null); void saveSettings({ autoReview: !cur }); toast(cur ? m(msg("Auto-review off")) : m(msg("Auto-review on"))); } },
       ];
       for (const action of actions) {
         if (matching(action.title) || matching(action.detail)) found.push({ kind: "action", key: `action:${action.id}`, title: action.title, detail: action.detail, run: action.run });
@@ -158,8 +161,8 @@ export function SearchDialog() {
               if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); }
               if (e.key === "Enter" && results[i]) go(results[i]);
             }}
-            placeholder="Search"
-            aria-label="Search Bots and messages"
+            placeholder={m(msg("Search"))}
+            aria-label={m(msg("Search Bots and messages"))}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
@@ -167,15 +170,15 @@ export function SearchDialog() {
             className="h-12 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-faint"
           />
         </span>
-        <button type="button" className="search-close hidden" aria-label="Close search" onClick={() => openDialog(null)}><X size={20} aria-hidden="true" /></button>
+        <button type="button" className="search-close hidden" aria-label={m(msg("Close search"))} onClick={() => openDialog(null)}><X size={20} aria-hidden="true" /></button>
       </div>
-      <div style={{ order: 1 }} className="search-filters flex gap-1.5 overflow-x-auto px-3 py-2" role="group" aria-label="Filter results">
-        {FILTERS.map((name) => <button key={name} type="button" aria-pressed={filter === name} onClick={() => { setFilter(name); input.current?.focus({ preventScroll: true }); }} className={clsx("shrink-0 rounded-full px-3 py-1 text-[13px]", filter === name ? "bg-pill text-pill-fg" : "bg-hover text-muted")}>{name}</button>)}
+      <div style={{ order: 1 }} className="search-filters flex gap-1.5 overflow-x-auto px-3 py-2" role="group" aria-label={m(msg("Filter results"))}>
+        {FILTERS.map((name) => <button key={name} type="button" aria-pressed={filter === name} onClick={() => { setFilter(name); input.current?.focus({ preventScroll: true }); }} className={clsx("shrink-0 rounded-full px-3 py-1 text-[13px]", filter === name ? "bg-pill text-pill-fg" : "bg-hover text-muted")}>{m(FILTER_LABELS[name])}</button>)}
       </div>
-      <div ref={resultsRef} onScroll={(event) => useApp.setState({ searchSession: { ...useApp.getState().searchSession, scrollTop: event.currentTarget.scrollTop } })} style={{ order: 2 }} role="listbox" aria-label="Search results" className="search-results scroll-thin max-h-[380px] overflow-y-auto p-1.5">
-        {loading && <p role="status" className="px-3 py-2 text-[13px] text-muted">Searching…</p>}
+      <div ref={resultsRef} onScroll={(event) => useApp.setState({ searchSession: { ...useApp.getState().searchSession, scrollTop: event.currentTarget.scrollTop } })} style={{ order: 2 }} role="listbox" aria-label={m(msg("Search results"))} className="search-results scroll-thin max-h-[380px] overflow-y-auto p-1.5">
+        {loading && <p role="status" className="px-3 py-2 text-[13px] text-muted">{m(msg("Searching…"))}</p>}
         {errors.length > 0 && <p role="alert" className="px-3 py-2 text-[12px] text-muted">{errors.slice(0, 3).join(" ")}</p>}
-        {!loading && results.length === 0 && <div className="grid h-full min-h-[120px] place-content-center justify-items-center gap-3 py-8 text-center text-[15px] text-muted"><Search size={28} aria-hidden="true" />No matches</div>}
+        {!loading && results.length === 0 && <div className="grid h-full min-h-[120px] place-content-center justify-items-center gap-3 py-8 text-center text-[15px] text-muted"><Search size={28} aria-hidden="true" />{m(msg("No matches"))}</div>}
         {results.map((r, idx) => (
           <button key={r.key} role="option" aria-selected={idx === i} onMouseEnter={() => setI(idx)} onClick={() => go(r)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left", idx === i && "bg-active")}>
             {r.kind === "room" ? <GroupAvatar members={r.room.members} size={30} /> : r.kind === "action" ? <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-hover text-muted"><Sparkles size={16} /></span> : r.kind === "app" || r.kind === "file" ? <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-hover text-muted">{r.kind === "file" ? <FileText size={16}/> : <Grid2x2Plus size={16}/>}</span> : r.kind === "routine" ? <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-hover text-muted"><Clock size={16} /></span> : <Avatar shape={r.bot.shape} color={r.bot.color} picture={r.bot.avatarImage} size={30} />}
@@ -183,7 +186,7 @@ export function SearchDialog() {
               <span className="block truncate text-[14px]">{r.kind === "room" ? r.room.name : "title" in r ? r.title : r.bot.name}</span>
               <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted">{r.kind === "message" && <MessageSquareText size={13} className="shrink-0" />}<span className="min-w-0 truncate">{r.detail}</span></span>
             </span>
-            <span className="text-[11.5px] text-faint">{r.kind === "bot" ? "Bot" : r.kind === "room" ? "Room" : r.kind === "message" ? "Message" : r.kind === "file" ? "File" : r.kind === "app" ? "App" : r.kind === "action" ? "Action" : "Routine"}</span>
+            <span className="text-[11.5px] text-faint">{r.kind === "bot" ? m(msg("Bot")) : r.kind === "room" ? m(msg("Room")) : r.kind === "message" ? m(msg("Message")) : r.kind === "file" ? m(msg("File")) : r.kind === "app" ? m(msg("App")) : r.kind === "action" ? m(msg("Action")) : m(msg("Routine"))}</span>
           </button>
         ))}
       </div>

@@ -6,6 +6,8 @@ import { buildEntries, isActiveRun, type Entry } from "../lib/transcript";
 import { requestStatus, secretStatus } from "../lib/runtimeRequests";
 import { threadTarget } from "../lib/t3";
 import type { Bot, ThreadShell, TurnItem } from "../lib/types";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 /** Questions and sign-in refreshes stay in the child; everything else is an approval. */
 export function asksForApproval(thread: ThreadShell) {
@@ -39,9 +41,9 @@ function ChildApproval({ bot, child }: { bot: Bot; child: ThreadShell }) {
     );
   }, [data?.items, data?.requests, bot]);
   if (!approvals.length) return null;
-  const name = child.title || "Subagent";
-  return <div aria-label={`Approval from ${name}`} className="my-1">
-    <button onClick={() => selectThread(bot, child.id)} className="px-2.5 pt-1 text-left text-[12.5px] text-muted hover:underline">From {name}</button>
+  const name = child.title || m(msg("Subagent"));
+  return <div aria-label={m(msg("Approval from {name}", { name }))} className="my-1">
+    <button onClick={() => selectThread(bot, child.id)} className="px-2.5 pt-1 text-left text-[12.5px] text-muted hover:underline">{m(msg("From {name}", { name }))}</button>
     {approvals.map((entry) => <ApprovalCard key={entry.id} entry={entry} threadId={child.id} />)}
   </div>;
 }
@@ -60,7 +62,7 @@ export function PendingThreadCards({ bot, threadId, requestId }: { bot: Bot; thr
     });
   }, [bot, data, requestId, threadId]);
   if (cards.length) return <div className="min-w-0 px-2 pb-1 [overflow-wrap:anywhere]">{cards}</div>;
-  return <p className="px-3 pb-3 text-[13px] text-muted">{data?.loaded && !data.stale ? "Open the thread for this request." : "Loading request…"}</p>;
+  return <p className="px-3 pb-3 text-[13px] text-muted">{data?.loaded && !data.stale ? m(msg("Open the thread for this request.")) : m(msg("Loading request…"))}</p>;
 }
 
 /** The latest Stop the agent didn't confirm, while its run is still going. */
@@ -83,11 +85,11 @@ export function ForceStop({ threadId, items, readOnly }: { threadId: string; ite
     if (state === "sending") return;
     setState("sending"); setError("");
     try { await forceStopThread(threadId, stop.runId); setState("idle"); }
-    catch (cause) { setState("error"); setError(cause instanceof Error ? cause.message : "Couldn't force stop the agent"); }
+    catch (cause) { setState("error"); setError(cause instanceof Error ? cause.message : m(msg("Couldn't force stop the agent"))); }
   };
   return <div role="status" className="my-2 flex flex-wrap items-center gap-2 rounded-[14px] bg-card px-3.5 py-2.5 text-[13px]">
-    <span className="min-w-0 flex-1">{supported ? "The agent isn’t responding to Stop." : "The agent isn’t responding to Stop. Force stop it from T3 Code."}</span>
-    {supported && <Pill variant="soft" disabled={state === "sending"} onClick={() => void send()}>{state === "sending" ? "Stopping…" : "Force stop"}</Pill>}
+    <span className="min-w-0 flex-1">{supported ? m(msg("The agent isn’t responding to Stop.")) : m(msg("The agent isn’t responding to Stop. Force stop it from T3 Code."))}</span>
+    {supported && <Pill variant="soft" disabled={state === "sending"} onClick={() => void send()}>{state === "sending" ? m(msg("Stopping…")) : m(msg("Force stop"))}</Pill>}
     {error && <p role="alert" className="w-full break-words text-[12px] text-danger">{error}</p>}
   </div>;
 }

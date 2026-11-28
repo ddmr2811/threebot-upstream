@@ -3,6 +3,8 @@ import { Pipette } from "lucide-react";
 import { hexToHsv, hsvToHex, normalizeHex } from "../../../shared/avatar-color.mts";
 import { recentColors } from "../lib/recentColors";
 import "./color-picker.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Hsv = { h: number; s: number; v: number };
 /** A pasted hex colour: the whole text ("3fa7d6", "#3FA"), or the first "#rgb"/"#rrggbb" in it ("color: #3fa7d6;"). */
@@ -118,16 +120,16 @@ export function ColorPicker({ value, onChange, onClose, disabled = false, previe
     catch { /* dismissed with Escape */ }
   };
 
-  return <div className="color-picker" role="group" aria-label="Custom colour" onKeyDown={e => { if (e.key === "Escape" && onClose && !editing) { e.stopPropagation(); onClose(); } }}
+  return <div className="color-picker" role="group" aria-label={m(msg("Custom colour"))} onKeyDown={e => { if (e.key === "Escape" && onClose && !editing) { e.stopPropagation(); onClose(); } }}
     onPaste={e => { if ((e.target as HTMLElement).tagName === "INPUT") return; const pasted = hexIn(e.clipboardData.getData("text")); if (pasted) { e.preventDefault(); setHex(pasted); } }}>
     <div className="color-picker-field">
       <div className="color-picker-area" data-dragging={area.dragging || undefined} style={{ "--hue": `hsl(${hsv.h} 100% 50%)` } as CSSProperties} {...area.handlers}
-        role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label="Saturation and brightness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hsv.s * 100)}
+        role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label={m(msg("Saturation and brightness"))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hsv.s * 100)}
         aria-valuetext={`Saturation ${percent(hsv.s)}, brightness ${percent(hsv.v)}`} onKeyDown={areaKeys}>
         <span className="color-picker-handle" style={{ left: percent(hsv.s), top: percent(1 - hsv.v), background: hex }} />
       </div>
       <div className="color-picker-hue" data-dragging={hue.dragging || undefined} {...hue.handlers}
-        role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label="Hue" aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(hsv.h)} aria-valuetext={`Hue ${Math.round(hsv.h)}°`} onKeyDown={hueKeys}>
+        role="slider" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined} aria-label={m(msg("Hue"))} aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(hsv.h)} aria-valuetext={`Hue ${Math.round(hsv.h)}°`} onKeyDown={hueKeys}>
         <span className="color-picker-handle" style={{ left: `${(hsv.h / 360) * 100}%`, background: `hsl(${hsv.h} 100% 50%)` }} />
       </div>
     </div>
@@ -135,7 +137,7 @@ export function ColorPicker({ value, onChange, onClose, disabled = false, previe
       <div className="color-picker-row">
         <label className="color-picker-hex" data-invalid={editing && !typed ? "" : undefined}>
           {preview ? <span className="color-picker-preview" aria-hidden="true">{preview}</span> : <span className="color-picker-chip" style={{ background: hex }} aria-hidden="true" />}
-          <span className="sr-only">Hex colour</span>
+          <span className="sr-only">{m(msg("Hex colour"))}</span>
           <span className="color-picker-hash" aria-hidden="true">#</span>
           <input value={text.replace(/^#/, "").toUpperCase()} disabled={disabled} maxLength={7} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={editing && !typed}
             onFocus={e => { setEditing(true); e.currentTarget.select(); }}
@@ -144,10 +146,10 @@ export function ColorPicker({ value, onChange, onClose, disabled = false, previe
             onBlur={() => { setEditing(false); if (!cancelled.current && typed && typed !== hex) setHex(typed); else setText(hex); cancelled.current = false; }}
             onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (typed) setHex(typed); e.currentTarget.blur(); } if (e.key === "Escape") { e.stopPropagation(); cancelled.current = true; setText(hex); e.currentTarget.blur(); } }} />
         </label>
-        {dropper && <button type="button" className="color-picker-dropper" disabled={disabled} onClick={() => void pick()} aria-label="Pick a colour from the screen" title="Pick from the screen"><Pipette size={16} aria-hidden="true" /></button>}
+        {dropper && <button type="button" className="color-picker-dropper" disabled={disabled} onClick={() => void pick()} aria-label={m(msg("Pick a colour from the screen"))} title={m(msg("Pick from the screen"))}><Pipette size={16} aria-hidden="true" /></button>}
       </div>
       {recent.length > 0 && <>
-        <p className="color-picker-label" id="color-picker-recent">Recent</p>
+        <p className="color-picker-label" id="color-picker-recent">{m(msg("Recent"))}</p>
         <div className="color-picker-recent" role="group" aria-labelledby="color-picker-recent">
           {recent.map(color => <button key={color} type="button" disabled={disabled} style={{ background: color }} aria-label={color} aria-pressed={color === hex} title={color.toUpperCase()} onClick={() => setHex(color)} />)}
         </div>

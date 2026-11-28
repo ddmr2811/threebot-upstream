@@ -8,6 +8,9 @@ import {
   fileGlyphKind, fileTypeLabel, formatSize, mediaDuration, mediaFileKind, mediaRowTiles,
   messageFileLinks, stackPage, type MessageFileLink,
 } from "../lib/fileCards";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { useI18n } from "../i18n/runtime";
 
 function linkName(link: MessageFileLink): string {
   return link.text.trim() || link.path.split("/").at(-1) || link.path;
@@ -31,7 +34,7 @@ function AudioFileCard({ link }: { link: MessageFileLink }) {
   const [elapsed, setElapsed] = useState(0);
   const bars = useMemo(() => waveBars(linkName(link)), [link]);
   const progress = seconds ? Math.min(1, elapsed / seconds) : 0;
-  const detail = [seconds !== null ? mediaDuration(seconds) : null, size !== null ? formatSize(size) : null].filter(Boolean).join(" · ") || "Audio";
+  const detail = [seconds !== null ? mediaDuration(seconds) : null, size !== null ? formatSize(size) : null].filter(Boolean).join(" · ") || m(msg("Audio"));
   const toggle = () => {
     const element = audio.current;
     if (!element) return;
@@ -54,10 +57,10 @@ function AudioFileCard({ link }: { link: MessageFileLink }) {
       </div>
       <div className="absolute right-[12.5px] bottom-2 left-[8.5px] flex h-8 items-center gap-[11px] text-muted">
         <span className="flex h-full shrink-0 items-center overflow-hidden rounded-full bg-file-card-pill">
-          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-full w-[34px] place-items-center">
+          <button type="button" onClick={toggle} aria-label={playing ? m(msg("Pause")) : m(msg("Play"))} className="grid h-full w-[34px] place-items-center">
             {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" className="ml-0.5" />}
           </button>
-          <button type="button" onClick={cycleRate} aria-label="Playback speed" title="Playback speed" className="h-full w-[34px] border-l-[0.5px] border-file-card-bg text-[13px] tabular-nums">{rate}×</button>
+          <button type="button" onClick={cycleRate} aria-label={m(msg("Playback speed"))} title={m(msg("Playback speed"))} className="h-full w-[34px] border-l-[0.5px] border-file-card-bg text-[13px] tabular-nums">{rate}×</button>
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-[3px] overflow-hidden" aria-hidden="true">
           {bars.map((height, index) => (
@@ -88,7 +91,7 @@ function MediaTile({ file, overlay, onExpand }: { file: MessageFileLink; overlay
   const { ref, open, viewer } = useOpenImage(viewerImage);
   return (
     <>
-      <button type="button" ref={ref} onClick={() => (onExpand ? onExpand() : image ? open() : workspace?.openFile(file.path))} aria-label={onExpand ? `Show ${overlay} more files` : `Open ${name}`} title={onExpand ? undefined : name}
+      <button type="button" ref={ref} onClick={() => (onExpand ? onExpand() : image ? open() : workspace?.openFile(file.path))} aria-label={onExpand ? m(msg("Show {count} more files", { count: overlay })) : `Open ${name}`} title={onExpand ? undefined : name}
         className={`relative h-[102px] overflow-hidden rounded-[12px] bg-card ${image ? "w-[204px]" : "w-[136px]"}`}>
         {image
           ? url && <img src={url} alt={name} draggable={false} className="h-full w-full object-cover" />
@@ -127,6 +130,7 @@ function StackCard({ link }: { link: MessageFileLink }) {
 
 /** The file cards of one bot message: every workspace-file link it contains, in order, under the text. */
 export const MessageFileStack = memo(function MessageFileStack({ text }: { text: string }) {
+  useI18n();
   const workspace = useContext(WorkspaceFileContext);
   const [expanded, setExpanded] = useState(false);
   const resolve = useCallback((href: string) => (workspace ? workspaceLinkPath(href, workspace.workspaceRoot, workspace.fromPath) : null), [workspace]);
@@ -154,7 +158,7 @@ export const MessageFileStack = memo(function MessageFileStack({ text }: { text:
       {rows}
       {page.hidden > 0 && (
         <button type="button" onClick={() => setExpanded(true)} className="px-1 text-[13px] text-muted underline underline-offset-2 hover:text-fg">
-          +{page.hidden} more files
+          {m(msg("+{count} more files", { count: page.hidden }))}
         </button>
       )}
     </div>

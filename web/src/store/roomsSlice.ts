@@ -9,6 +9,8 @@ import {
 import { deletedRecords, forgetRoom, readRoom, readRooms, writeRoom, writeRooms } from "../lib/threadCache";
 import { deadline, GATEWAY_PATIENCE_MS, get, set, storeShared, useApp, type Attachment } from "./context";
 import { forgetThreadCopy } from "./threadsSlice";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export function noteRoomMembers(room: RoomView) {
   for (const member of [...(room.members ?? []), ...(room.formerMembers ?? [])]) {
@@ -142,7 +144,7 @@ export async function loadRoom(id: string, quiet = false) {
     if (get().selectedRoom !== id) return;
     if (kept) noteRoomMembers(kept);
     if (kept) return set({ roomView: kept, roomStale: true, roomMissing: false, roomError: null, rooms: get().rooms[id] ? { ...get().rooms, [id]: summaryPatch(kept, get().rooms[id]) } : get().rooms });
-    set({ roomMissing: true, roomError: error instanceof Error ? error.message : "Couldn't load the room" });
+    set({ roomMissing: true, roomError: error instanceof Error ? error.message : m(msg("Couldn't load the room")) });
   }
 }
 

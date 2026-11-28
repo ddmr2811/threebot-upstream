@@ -6,6 +6,8 @@ import { assetKey, localAssetUrl, promptly } from "../lib/assetCopies";
 import type { LibraryResource } from "../lib/workspaceLinks";
 import { workspaceClient } from "../lib/workspaceTransport";
 import "./ImageViewer.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 /** One image the viewer can show: a signed T3 resource (signed afresh on view and on Open/Download) or a remote https URL. */
 export type ViewerImage = { key: string; alt: string; resource?: LibraryResource; download?: LibraryResource; src?: string; name?: string };
@@ -256,18 +258,18 @@ export function ImageViewer({ images, initialIndex, onClose, scopeThreadId = nul
     }
   };
 
-  const label = image.alt || image.name || "Image";
+  const label = image.alt || image.name || m(msg("Image"));
   return createPortal(
-    <div ref={panel} data-bot-modal role="dialog" aria-modal="true" aria-label={`Image viewer: ${label}`} tabIndex={-1} className="image-viewer">
+    <div ref={panel} data-bot-modal role="dialog" aria-modal="true" aria-label={m(msg("Image viewer: {label}", { label }))} tabIndex={-1} className="image-viewer">
       <div className="image-viewer-bar">
         <span className="image-viewer-count" aria-live="polite">{many ? `${index + 1} / ${images.length}` : ""}</span>
-        <button type="button" className="image-viewer-button" onClick={() => void act("open")} aria-label="Open original" title="Open original"><ExternalLink size={18} aria-hidden="true" /></button>
-        {image.resource && <button type="button" className="image-viewer-button" onClick={() => void act("download")} aria-label="Download" title="Download"><Download size={18} aria-hidden="true" /></button>}
-        <button type="button" data-viewer-close className="image-viewer-button" onClick={requestClose} aria-label="Close" title="Close"><X size={20} aria-hidden="true" /></button>
+        <button type="button" className="image-viewer-button" onClick={() => void act("open")} aria-label={m(msg("Open original"))} title={m(msg("Open original"))}><ExternalLink size={18} aria-hidden="true" /></button>
+        {image.resource && <button type="button" className="image-viewer-button" onClick={() => void act("download")} aria-label={m(msg("Download"))} title={m(msg("Download"))}><Download size={18} aria-hidden="true" /></button>}
+        <button type="button" data-viewer-close className="image-viewer-button" onClick={requestClose} aria-label={m(msg("Close"))} title={m(msg("Close"))}><X size={20} aria-hidden="true" /></button>
       </div>
       <div ref={stage} className="image-viewer-stage" data-zoomed={view.scale > 1 ? "" : undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-        {state.kind === "loading" && <p role="status" className="image-viewer-note">Loading image…</p>}
-        {state.kind === "error" && <div role="alert" className="image-viewer-note"><p>Couldn't open this image. It may be unavailable or access may have expired.</p><button type="button" className="image-viewer-retry" onClick={() => setAttempt((value) => value + 1)}>Retry</button></div>}
+        {state.kind === "loading" && <p role="status" className="image-viewer-note">{m(msg("Loading image…"))}</p>}
+        {state.kind === "error" && <div role="alert" className="image-viewer-note"><p>{m(msg("Couldn't open this image. It may be unavailable or access may have expired."))}</p><button type="button" className="image-viewer-retry" onClick={() => setAttempt((value) => value + 1)}>{m(msg("Retry"))}</button></div>}
         {state.kind === "ready" && <img ref={picture} key={state.url} src={state.url} alt={image.alt} draggable={false} className="image-viewer-image" data-gesturing={gesturing ? "" : undefined}
           style={{ transform: `translate3d(${view.x + swipe}px, ${view.y}px, 0) scale(${view.scale})` }} onError={() => {
             // A signed picture that will not load (offline, expired) is drawn from this device's copy once.
@@ -279,11 +281,11 @@ export function ImageViewer({ images, initialIndex, onClose, scopeThreadId = nul
             void localAssetUrl(key).then((copy) => setState((current) => stillShowing(current) ? (copy ? { kind: "ready", url: copy } : { kind: "error" }) : current));
           }} />}
         {many && <>
-          <button type="button" className="image-viewer-button image-viewer-nav" data-side="prev" onClick={() => go(-1)} aria-label="Previous image" title="Previous image"><ChevronLeft size={22} aria-hidden="true" /></button>
-          <button type="button" className="image-viewer-button image-viewer-nav" data-side="next" onClick={() => go(1)} aria-label="Next image" title="Next image"><ChevronRight size={22} aria-hidden="true" /></button>
+          <button type="button" className="image-viewer-button image-viewer-nav" data-side="prev" onClick={() => go(-1)} aria-label={m(msg("Previous image"))} title={m(msg("Previous image"))}><ChevronLeft size={22} aria-hidden="true" /></button>
+          <button type="button" className="image-viewer-button image-viewer-nav" data-side="next" onClick={() => go(1)} aria-label={m(msg("Next image"))} title={m(msg("Next image"))}><ChevronRight size={22} aria-hidden="true" /></button>
         </>}
       </div>
-      {(image.alt || actionError) && <p className="image-viewer-caption">{actionError ? "Couldn't get the original. Try again." : image.alt}</p>}
+      {(image.alt || actionError) && <p className="image-viewer-caption">{actionError ? m(msg("Couldn't get the original. Try again.")) : image.alt}</p>}
     </div>, document.body,
   );
 }

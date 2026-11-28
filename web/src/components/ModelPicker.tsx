@@ -18,6 +18,8 @@ import type { ModelSelection, Provider, ProviderModel } from "../lib/types";
 import { useApp } from "../store";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Modal, Switch } from "./ui";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 const FAVORITES_KEY = "threebot:favorite-models";
 
@@ -45,7 +47,7 @@ export function modelDisplayName(value: ModelSelection | null | undefined, provi
   return model ? getTriggerDisplayModelName(model, provider?.driver) : value?.model ?? "";
 }
 
-export function ModelLabel({ value, fallback = "Choose a model", wrap = false }: { value: ModelSelection | null; fallback?: string; wrap?: boolean }) {
+export function ModelLabel({ value, fallback = m(msg("Choose a model")), wrap = false }: { value: ModelSelection | null; fallback?: string; wrap?: boolean }) {
   const providers = useApp((s) => s.providers);
   const provider = providers.find((p) => p.instanceId === value?.instanceId);
   const model = provider?.models.find((m) => m.slug === value?.model);
@@ -57,7 +59,7 @@ export function ModelLabel({ value, fallback = "Choose a model", wrap = false }:
   </>;
 }
 
-export function ModelPicker({ value, onChange, trigger, triggerRef, triggerClassName, describedBy, title = "Model", note, closeOnPick = false }: {
+export function ModelPicker({ value, onChange, trigger, triggerRef, triggerClassName, describedBy, title = m(msg("Model")), note, closeOnPick = false }: {
   value: ModelSelection | null;
   onChange: (selection: ModelSelection) => void;
   /** Replaces the default trigger. Call `open` to show the sheet. */
@@ -183,7 +185,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
       <div className="dialog-body flex flex-col sm:flex-row h-[480px] max-h-[75vh] p-0 overflow-hidden">
         {/* Left vertical sidebar (desktop) */}
         {providers.length > 0 && (
-          <div className="hidden sm:flex flex-col w-12 shrink-0 border-r border-line bg-[var(--bg-card)]/40 p-1.5 gap-1.5 items-center" role="tablist" aria-label="Providers">
+          <div className="hidden sm:flex flex-col w-12 shrink-0 border-r border-line bg-[var(--bg-card)]/40 p-1.5 gap-1.5 items-center" role="tablist" aria-label={m(msg("Providers"))}>
             <button
               type="button"
               role="tab"
@@ -193,11 +195,11 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
                 activeTab === "favorites" ? "bg-[var(--pill)] text-[var(--pill-fg)] shadow-xs" : "text-muted hover:bg-[var(--bg-hover)] hover:text-foreground"
               )}
               onClick={() => { setActiveTab("favorites"); setQuery(""); }}
-              title="Favorites"
-              aria-label="Favorites"
+              title={m(msg("Favorites"))}
+              aria-label={m(msg("Favorites"))}
             >
               <Star size={17} className={activeTab === "favorites" ? "fill-current" : ""} />
-              <span className="sr-only">Favorites</span>
+              <span className="sr-only">{m(msg("Favorites"))}</span>
             </button>
             <div className="w-5 h-px bg-line my-0.5" />
             {providers.map((p) => {
@@ -226,7 +228,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
 
         {/* Mobile top tabs */}
         {providers.length > 0 && (
-          <div className="flex sm:hidden overflow-x-auto p-2 border-b border-line gap-1.5 shrink-0" role="tablist" aria-label="Providers">
+          <div className="flex sm:hidden overflow-x-auto p-2 border-b border-line gap-1.5 shrink-0" role="tablist" aria-label={m(msg("Providers"))}>
             <button
               type="button"
               role="tab"
@@ -238,7 +240,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
               onClick={() => { setActiveTab("favorites"); setQuery(""); }}
             >
               <Star size={13} className={activeTab === "favorites" ? "fill-current" : ""} />
-              <span>Favorites</span>
+              <span>{m(msg("Favorites"))}</span>
             </button>
             {providers.map((p) => {
               const isSelected = activeTab === p.instanceId;
@@ -268,10 +270,10 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
             className="model-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search models"
-            aria-label="Search models"
+            placeholder={m(msg("Search models"))}
+            aria-label={m(msg("Search models"))}
           />
-          <div className="model-list flex-1 overflow-y-auto" role="radiogroup" aria-label="Models">
+          <div className="model-list flex-1 overflow-y-auto" role="radiogroup" aria-label={m(msg("Models"))}>
             {items.map(({ model, instanceId: itemInstId, driver: itemDriver, displayName: itemDisplayName }) => {
               const selected = itemInstId === value?.instanceId && model.slug === value?.model;
               const fav = isFavorite(itemInstId, model.slug);
@@ -307,8 +309,8 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
                       e.stopPropagation();
                       toggleFavorite(itemInstId, model.slug);
                     }}
-                    aria-label={fav ? "Remove from favorites" : "Add to favorites"}
-                    title={fav ? "Remove from favorites" : "Add to favorites"}
+                    aria-label={fav ? m(msg("Remove from favorites")) : m(msg("Add to favorites"))}
+                    title={fav ? m(msg("Remove from favorites")) : m(msg("Add to favorites"))}
                   >
                     <Star size={14} className={fav ? "fill-amber-400" : ""} />
                   </button>
@@ -318,8 +320,8 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
             {activeTab === "favorites" && items.length === 0 && (
               <div className="flex flex-col items-center justify-center p-8 text-center text-muted gap-2">
                 <Star size={24} className="opacity-40" />
-                <span className="text-sm font-medium">No favorite models yet</span>
-                <span className="text-xs max-w-[240px]">Star any model in a provider's list to quickly find it here.</span>
+                <span className="text-sm font-medium">{m(msg("No favorite models yet"))}</span>
+                <span className="text-xs max-w-[240px]">{m(msg("Star any model in a provider's list to quickly find it here."))}</span>
               </div>
             )}
             {query.trim() && items.length === 0 && activeTab !== "favorites" && (
@@ -333,7 +335,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
           {hasTraits && (
             <div className="sm:hidden border-t border-line pt-2.5 mt-1 flex flex-col gap-2 shrink-0">
               <div className="text-xs font-medium text-muted">
-                {currentModel ? getDisplayModelName(currentModel) : "Options"}
+                {currentModel ? getDisplayModelName(currentModel) : m(msg("Options"))}
               </div>
               {selectDescriptors.map((descriptor) => (
                 <div key={descriptor.id} className="flex flex-col gap-1">
@@ -370,7 +372,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
         {hasTraits && (
           <div className="model-traits-col hidden sm:flex flex-col w-52 shrink-0 border-l border-line p-3 gap-3 overflow-y-auto bg-[var(--bg-card)]/20">
             <div className="text-xs font-semibold text-muted tracking-wide uppercase px-1">
-              {currentModel ? getDisplayModelName(currentModel) : "Options"}
+              {currentModel ? getDisplayModelName(currentModel) : m(msg("Options"))}
             </div>
             {selectDescriptors.map((descriptor) => (
               <div key={descriptor.id} className="flex flex-col gap-1.5">
@@ -394,7 +396,7 @@ function ModelSheet({ providers, value, onChange, onClose, title, note, closeOnP
                         <div className="flex items-center gap-1.5">
                           {option.isDefault && (
                             <span className={clsx("text-[10px] uppercase tracking-wider", active ? "opacity-75" : "text-muted")}>
-                              Default
+                              {m(msg("Default"))}
                             </span>
                           )}
                           {active && <Check size={13} className="shrink-0" />}

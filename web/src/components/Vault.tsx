@@ -6,6 +6,8 @@ import { toast, useApp } from "../store";
 import { addressLines, contactSummary, exportUrl, siteDomain, siteUrl, vaultApi, type ContactInput, type LoginInput, type VaultContact, type VaultItem, type VaultLogin } from "../lib/vault";
 import { parseVaultCsv, type CsvImport } from "../lib/vaultCsv";
 import { siteIconUrl } from "../lib/siteIcons";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // Settings › Vault: tabs with counts, search, New item, a list of logins and
 // contact info, and a dialog per item. Passwords are fetched only to reveal or copy them.
@@ -32,7 +34,7 @@ export function VaultPane() {
     let active = true;
     setError("");
     vaultApi.list().then((vault) => { if (active) useApp.setState({ vault }); }).catch((error: unknown) => {
-      if (active) setError(error instanceof Error ? error.message : "Couldn't load Vault");
+      if (active) setError(error instanceof Error ? error.message : m(msg("Couldn't load Vault")));
     });
     return () => { active = false; };
   }, [attempt]);
@@ -59,15 +61,15 @@ export function VaultPane() {
   }, [items, tab, query]);
 
   const tabs: [Tab, string, number][] = [
-    ["all", "All", logins.length + contacts.length],
-    ["login", "Logins", logins.length],
-    ["payment", "Payments", 0],
-    ["contact", "Contact info", contacts.length],
+    ["all", m(msg("All")), logins.length + contacts.length],
+    ["login", m(msg("Logins")), logins.length],
+    ["payment", m(msg("Payments")), 0],
+    ["contact", m(msg("Contact info")), contacts.length],
   ];
 
   return (
     <div className="vault-pane">
-      <p className="vault-inline-description mb-4 text-[12.5px] text-muted">Logins and contact info your Bots can type in for you.</p>
+      <p className="vault-inline-description mb-4 text-[12.5px] text-muted">{m(msg("Logins and contact info your Bots can type in for you."))}</p>
 
       <div className="vault-tabs scroll-thin -mx-1 mb-3 flex gap-1 overflow-x-auto px-1 pb-0.5">
         {tabs.map(([id, label, n]) => (
@@ -81,38 +83,38 @@ export function VaultPane() {
       <div className="vault-toolbar mb-3 flex items-center gap-2">
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-elevated px-3 focus-within:border-line-strong">
           <Search size={14} className="shrink-0 text-muted" />
-          <input aria-label="Search Vault" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search Vault" className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint" />
+          <input aria-label={m(msg("Search Vault"))} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={m(msg("Search Vault"))} className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint" />
           {query && (
-            <button onClick={() => setQuery("")} className="text-muted hover:text-fg" aria-label="Clear search">
+            <button onClick={() => setQuery("")} className="text-muted hover:text-fg" aria-label={m(msg("Clear search"))}>
               <X size={13} />
             </button>
           )}
         </label>
         <div ref={newItemMenu} className="vault-new-item relative shrink-0">
-          <Pill onClick={() => setMenu((v) => !v)} aria-label="New item" aria-expanded={menu} className="h-9">
+          <Pill onClick={() => setMenu((v) => !v)} aria-label={m(msg("New item"))} aria-expanded={menu} className="h-9">
             New item <ChevronDown size={14} />
           </Pill>
           {menu && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
               <div className="pop-in absolute top-10 right-0 z-50 w-[200px] rounded-xl border border-line bg-elevated p-1 shadow-[var(--shadow-pop)]">
-                <MenuButton icon={<KeyRound size={14} />} onClick={() => openFromMenu({ kind: "new", type: "login" })}>Login</MenuButton>
-                <MenuButton icon={<UserRound size={14} />} onClick={() => openFromMenu({ kind: "new", type: "contact" })}>Contact info</MenuButton>
+                <MenuButton icon={<KeyRound size={14} />} onClick={() => openFromMenu({ kind: "new", type: "login" })}>{m(msg("Login"))}</MenuButton>
+                <MenuButton icon={<UserRound size={14} />} onClick={() => openFromMenu({ kind: "new", type: "contact" })}>{m(msg("Contact info"))}</MenuButton>
                 <div className="my-1 h-px bg-line" />
-                <MenuButton icon={<FileUp size={14} />} onClick={() => openFromMenu({ kind: "import" })}>Import from CSV…</MenuButton>
+                <MenuButton icon={<FileUp size={14} />} onClick={() => openFromMenu({ kind: "import" })}>{m(msg("Import from CSV…"))}</MenuButton>
               </div>
             </>
           )}
         </div>
       </div>
 
-      {error && <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-danger/10 p-3.5 text-[13px] text-danger"><span className="min-w-0 flex-1 break-words">Couldn't load Vault: {error}</span><Pill variant="soft" onClick={() => retry((n) => n + 1)}>Retry</Pill></div>}
-      {tab === "payment" ? <div role="status" className="vault-payments-boundary"><h3>Payments aren’t available yet</h3><p>Vault supports logins and contact info. Saving cards requires a secure payment provider.</p></div> : items === null && !error ? (
+      {error && <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-danger/10 p-3.5 text-[13px] text-danger"><span className="min-w-0 flex-1 break-words">{m(msg("Couldn't load Vault: {error}", { error }))}</span><Pill variant="soft" onClick={() => retry((n) => n + 1)}>{m(msg("Retry"))}</Pill></div>}
+      {tab === "payment" ? <div role="status" className="vault-payments-boundary"><h3>{m(msg("Payments aren’t available yet"))}</h3><p>{m(msg("Vault supports logins and contact info. Saving cards requires a secure payment provider."))}</p></div> : items === null && !error ? (
         <div className="grid h-32 place-items-center text-muted">
           <Spinner />
         </div>
       ) : items === null ? null : shown.length === 0 ? (
-        <Empty icon={<KeyRound size={18} />}>{query ? "No matches." : "Nothing saved yet. Add a login or contact info with New item."}</Empty>
+        <Empty icon={<KeyRound size={18} />}>{query ? m(msg("No matches.")) : m(msg("Nothing saved yet. Add a login or contact info with New item."))}</Empty>
       ) : (
         <div className="vault-items settings-card overflow-hidden rounded-[18px]">
           {shown.map((i) => (
@@ -120,7 +122,7 @@ export function VaultPane() {
               <ItemIcon item={i} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px]">{i.title}</span>
-                <span className="block truncate text-[12.5px] text-muted">{i.type === "login" ? i.username || i.domain || "No username" : contactSummary(i) || "Contact info"}</span>
+                <span className="block truncate text-[12.5px] text-muted">{i.type === "login" ? i.username || i.domain || m(msg("No username")) : contactSummary(i) || m(msg("Contact info"))}</span>
               </span>
               {i.type === "contact" && i.kind && <span className="shrink-0 rounded-full bg-active px-2 py-0.5 text-[11px] text-muted capitalize">{i.kind}</span>}
             </button>
@@ -129,14 +131,14 @@ export function VaultPane() {
       )}
 
       <div className="vault-boundary mt-4 text-[12px] leading-relaxed text-muted">
-        Your Bots can fill website passwords without reading them. API tokens marked as readable and contact info are available to your Bots.
+        {m(msg("Your Bots can fill website passwords without reading them. API tokens marked as readable and contact info are available to your Bots."))}
       </div>
       <div className="vault-exports mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
         <a href={exportUrl("login")} download className="inline-flex items-center gap-1 text-muted underline-offset-2 hover:text-fg hover:underline">
-          <Download size={12} /> Export logins (CSV)
+          <Download size={12} /> {m(msg("Export logins (CSV)"))}
         </a>
         <a href={exportUrl("contact")} download className="inline-flex items-center gap-1 text-muted underline-offset-2 hover:text-fg hover:underline">
-          <Download size={12} /> Export contact info (CSV)
+          <Download size={12} /> {m(msg("Export contact info (CSV)"))}
         </a>
       </div>
 
@@ -198,10 +200,10 @@ function Sheet({ title, icon, onClose, children, footer, headerActions, classNam
 }
 
 function copy(text: string, what: string) {
-  if (!navigator.clipboard) { toast("Clipboard is unavailable"); return; }
+  if (!navigator.clipboard) { toast(m(msg("Clipboard is unavailable"))); return; }
   navigator.clipboard.writeText(text).then(
-    () => toast(`${what} copied`),
-    () => toast("Couldn't copy"),
+    () => toast(m(msg("{what} copied", { what }))),
+    () => toast(m(msg("Couldn't copy"))),
   );
 }
 
@@ -225,7 +227,7 @@ function ItemDialog({ id, onEdit, onClose }: { id: string; onEdit: () => void; o
     try {
       await vaultApi.remove(id);
       useApp.setState((s) => ({ vault: s.vault?.filter((item) => item.id !== id) ?? null }));
-      toast("Removed from Vault");
+      toast(m(msg("Removed from Vault")));
       onClose();
     } catch (e: any) {
       toast(e.message);
@@ -241,80 +243,80 @@ function ItemDialog({ id, onEdit, onClose }: { id: string; onEdit: () => void; o
       footer={
         <>
           <Pill variant={confirmRemove ? "danger" : "ghost"} onClick={remove} disabled={busy} className={confirmRemove ? "" : "!text-danger"}>
-            {confirmRemove ? "Remove for good" : "Remove"}
+            {confirmRemove ? m(msg("Remove for good")) : m(msg("Remove"))}
           </Pill>
           <span className="flex-1" />
           <Pill variant="soft" onClick={onEdit}>
-            Edit
+            {m(msg("Edit"))}
           </Pill>
-          <Pill onClick={onClose}>Done</Pill>
+          <Pill onClick={onClose}>{m(msg("Done"))}</Pill>
         </>
       }
     >
       {item.type === "login" ? (
         <div className="overflow-hidden rounded-xl border border-line">
-          <ViewRow label="Website">
+          <ViewRow label={m(msg("Website"))}>
             {siteUrl(item.website) ? (
               <a href={siteUrl(item.website)!} target="_blank" rel="noreferrer noopener" className="inline-flex min-w-0 items-center gap-1 hover:underline">
                 <span className="truncate">{item.website}</span> <ExternalLink size={12} className="shrink-0 text-muted" />
               </a>
             ) : (
-              <span className="text-muted">{item.website || "None"}</span>
+              <span className="text-muted">{item.website || m(msg("None"))}</span>
             )}
           </ViewRow>
-          {(item.websites ?? []).slice(1).map(website => <ViewRow key={website} label="Website">{siteUrl(website) ? <a href={siteUrl(website) ?? undefined} target="_blank" rel="noreferrer" className="underline">{website}</a> : website}</ViewRow>)}
-          <ViewRow label="Username" action={item.username ? <CopyButton onClick={() => copy(item.username!, "Username")} /> : null}>
-            {item.username || <span className="text-muted">None</span>}
+          {(item.websites ?? []).slice(1).map(website => <ViewRow key={website} label={m(msg("Website"))}>{siteUrl(website) ? <a href={siteUrl(website) ?? undefined} target="_blank" rel="noreferrer" className="underline">{website}</a> : website}</ViewRow>)}
+          <ViewRow label={m(msg("Username"))} action={item.username ? <CopyButton onClick={() => copy(item.username!, "Username")} /> : null}>
+            {item.username || <span className="text-muted">{m(msg("None"))}</span>}
           </ViewRow>
           <ViewRow
-            label="Password"
+            label={m(msg("Password"))}
             action={
               item.hasPassword ? (
                 <>
                   <IconButton
                     className="size-7"
-                    aria-label={reveal ? "Hide password" : "Show password"}
+                    aria-label={reveal ? m(msg("Hide password")) : m(msg("Show password"))}
                     onClick={async () => {
                       try {
                         if (!reveal) await fetchPassword();
                         setReveal(!reveal);
-                      } catch (error) { toast(error instanceof Error ? error.message : "Couldn't reveal password"); }
+                      } catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't reveal password"))); }
                     }}
                   >
                     {reveal ? <EyeOff size={14} /> : <Eye size={14} />}
                   </IconButton>
-                  <CopyButton onClick={() => fetchPassword().then((p) => copy(p, "Password"), (e) => toast(e.message))} />
+                  <CopyButton onClick={() => fetchPassword().then((p) => copy(p, m(msg("Password"))), (e) => toast(e.message))} />
                 </>
               ) : null
             }
           >
-            {!item.hasPassword ? <span className="text-muted">None</span> : reveal && password !== null ? <span className="font-mono text-[13px] break-all">{password}</span> : <span className="tracking-[0.2em] text-muted">••••••••••</span>}
+            {!item.hasPassword ? <span className="text-muted">{m(msg("None"))}</span> : reveal && password !== null ? <span className="font-mono text-[13px] break-all">{password}</span> : <span className="tracking-[0.2em] text-muted">••••••••••</span>}
           </ViewRow>
-          <ViewRow label="Hints">{item.hints || <span className="text-muted">Tell Bot when to use this entry</span>}</ViewRow>
-          {item.botCanRead && <ViewRow label="Bots">Can read it as an API token</ViewRow>}
+          <ViewRow label={m(msg("Hints"))}>{item.hints || <span className="text-muted">{m(msg("Tell Bot when to use this entry"))}</span>}</ViewRow>
+          {item.botCanRead && <ViewRow label={m(msg("Bots"))}>{m(msg("Can read it as an API token"))}</ViewRow>}
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-line">
-          {item.label && <ViewRow label="Label">{item.label}</ViewRow>}
-          <ViewRow label="Name">{item.name || <span className="text-muted">None</span>}</ViewRow>
-          <ViewRow label="Email" action={item.email ? <CopyButton onClick={() => copy(item.email!, "Email")} /> : null}>
-            {item.email || <span className="text-muted">None</span>}
+          {item.label && <ViewRow label={m(msg("Label"))}>{item.label}</ViewRow>}
+          <ViewRow label={m(msg("Name"))}>{item.name || <span className="text-muted">{m(msg("None"))}</span>}</ViewRow>
+          <ViewRow label={m(msg("Email"))} action={item.email ? <CopyButton onClick={() => copy(item.email!, "Email")} /> : null}>
+            {item.email || <span className="text-muted">{m(msg("None"))}</span>}
           </ViewRow>
-          <ViewRow label="Phone" action={item.phone ? <CopyButton onClick={() => copy(item.phone!, "Phone")} /> : null}>
-            {item.phone || <span className="text-muted">None</span>}
+          <ViewRow label={m(msg("Phone"))} action={item.phone ? <CopyButton onClick={() => copy(item.phone!, "Phone")} /> : null}>
+            {item.phone || <span className="text-muted">{m(msg("None"))}</span>}
           </ViewRow>
-          {(item.emails ?? []).slice(1).map((email, index) => <ViewRow key={email} label={`Email address ${index + 2}`} action={<CopyButton onClick={() => copy(email, "Email")} />}>{email}</ViewRow>)}
-          {(item.phones ?? []).slice(1).map((phone, index) => <ViewRow key={phone} label={`Phone ${index + 2}`} action={<CopyButton onClick={() => copy(phone, "Phone")} />}>{phone}</ViewRow>)}
-          <ViewRow label="Address">
-            {addressLines(item).length ? addressLines(item).map((l) => <div key={l}>{l}</div>) : <span className="text-muted">None</span>}
+          {(item.emails ?? []).slice(1).map((email, index) => <ViewRow key={email} label={m(msg("Email address {number}", { number: index + 2 }))} action={<CopyButton onClick={() => copy(email, "Email")} />}>{email}</ViewRow>)}
+          {(item.phones ?? []).slice(1).map((phone, index) => <ViewRow key={phone} label={m(msg("Phone {number}", { number: index + 2 }))} action={<CopyButton onClick={() => copy(phone, "Phone")} />}>{phone}</ViewRow>)}
+          <ViewRow label={m(msg("Address"))}>
+            {addressLines(item).length ? addressLines(item).map((l) => <div key={l}>{l}</div>) : <span className="text-muted">{m(msg("None"))}</span>}
           </ViewRow>
-          <ViewRow label="Type">
+          <ViewRow label={m(msg("Type"))}>
             <span className="capitalize">{item.kind ?? "home"}</span>
           </ViewRow>
-          {item.hints && <ViewRow label="Hints">{item.hints}</ViewRow>}
+          {item.hints && <ViewRow label={m(msg("Hints"))}>{item.hints}</ViewRow>}
         </div>
       )}
-      {item.type === "login" && item.domain && !item.botCanRead && <div className="mt-3 text-[12px] text-muted">Fills on {item.domain} and its subdomains</div>}
+      {item.type === "login" && item.domain && !item.botCanRead && <div className="mt-3 text-[12px] text-muted">{m(msg("Fills on {domain} and its subdomains", { domain: item.domain }))}</div>}
     </Sheet>
   );
 }
@@ -333,7 +335,7 @@ function ViewRow({ label, children, action }: { label: string; children: ReactNo
 
 function CopyButton({ onClick }: { onClick: () => void }) {
   return (
-    <IconButton className="size-7" onClick={onClick} aria-label="Copy">
+    <IconButton className="size-7" onClick={onClick} aria-label={m(msg("Copy"))}>
       <Copy size={13} />
     </IconButton>
   );
@@ -358,7 +360,7 @@ export function PasswordInput({ value, onChange, placeholder, autoFocus }: { val
   return (
     <div className="relative">
       <input type={show ? "text" : "password"} autoComplete="new-password" autoFocus={autoFocus} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={clsx(inputClass, "pr-9")} />
-      <button type="button" onClick={() => setShow(!show)} className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-fg" aria-label={show ? "Hide password" : "Show password"}>
+      <button type="button" onClick={() => setShow(!show)} className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-fg" aria-label={show ? m(msg("Hide password")) : m(msg("Show password"))}>
         {show ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
     </div>
@@ -371,18 +373,18 @@ function repeated(values: string[] | undefined, primary: string | undefined): st
 }
 
 function RepeatedFields({ kind, values, onChange }: { kind: RepeatedField; values: string[]; onChange: (values: string[]) => void }) {
-  const label = kind === "website" ? "Website" : kind === "phone" ? "Phone" : "Email";
+  const label = kind === "website" ? m(msg("Website")) : kind === "phone" ? m(msg("Phone")) : m(msg("Email"));
   return <div className={`vault-repeated-fields vault-repeated-${kind}`}>
     {values.map((value, index) => <div key={index} className="vault-repeated-row">
-      <Field label={index === 0 || kind === "website" ? label : kind === "phone" ? `Phone ${index + 1}` : `Email address ${index + 1}`}>
+      <Field label={index === 0 || kind === "website" ? label : kind === "phone" ? m(msg("Phone {number}", { number: index + 1 })) : m(msg("Email address {number}", { number: index + 1 }))}>
         <input value={value} onChange={event => onChange(values.map((entry, at) => at === index ? event.target.value : entry))} type={kind === "phone" ? "tel" : kind === "email" ? "email" : "text"} inputMode={kind === "website" ? "url" : undefined} autoComplete={kind === "phone" ? "tel" : kind === "email" ? "email" : "off"} placeholder={kind === "website" ? "https://example.com" : kind === "phone" ? "(555) 555-5555" : "name@example.com"} className={inputClass} />
       </Field>
       {(index > 0 || (kind === "website" && values.length > 1)) && <div className="vault-repeated-actions">
-        {index > 0 && kind !== "website" && <button type="button" onClick={() => onChange([value, ...values.filter((_, at) => at !== index)])}>Make primary</button>}
-        <button type="button" className={kind === "website" ? "text-muted" : "text-danger"} onClick={() => onChange(values.filter((_, at) => at !== index))}>Remove</button>
+        {index > 0 && kind !== "website" && <button type="button" onClick={() => onChange([value, ...values.filter((_, at) => at !== index)])}>{m(msg("Make primary"))}</button>}
+        <button type="button" className={kind === "website" ? "text-muted" : "text-danger"} onClick={() => onChange(values.filter((_, at) => at !== index))}>{m(msg("Remove"))}</button>
       </div>}
     </div>)}
-    <button type="button" className="vault-add-field" disabled={values.length >= 20} onClick={() => onChange([...values, ""])}>{kind === "website" ? "Add website" : kind === "phone" ? "Add phone" : "Add email"}</button>
+    <button type="button" className="vault-add-field" disabled={values.length >= 20} onClick={() => onChange([...values, ""])}>{kind === "website" ? m(msg("Add website")) : kind === "phone" ? m(msg("Add phone")) : m(msg("Add email"))}</button>
   </div>;
 }
 
@@ -390,20 +392,20 @@ export function ContactFields({ value, onChange, compact }: { value: ContactInpu
   const f = (k: Exclude<keyof ContactInput, "emails" | "phones">) => ({ value: value[k] ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value }) });
   return <div className="vault-contact-fields space-y-2.5">
     <div className="vault-contact-group">
-      {!compact && <Field label="Label"><input {...f("label")} placeholder="Home" className={inputClass} /></Field>}
-      <Field label="Full name"><input {...f("name")} autoComplete="name" placeholder="Optional" className={inputClass} /></Field>
+      {!compact && <Field label={m(msg("Label"))}><input {...f("label")} placeholder={m(msg("Home"))} className={inputClass} /></Field>}
+      <Field label={m(msg("Full name"))}><input {...f("name")} autoComplete="name" placeholder={m(msg("Optional"))} className={inputClass} /></Field>
       <RepeatedFields kind="phone" values={repeated(value.phones, value.phone)} onChange={phones => onChange({ ...value, phones, phone: phones[0] ?? "" })} />
       <RepeatedFields kind="email" values={repeated(value.emails, value.email)} onChange={emails => onChange({ ...value, emails, email: emails[0] ?? "" })} />
     </div>
-    <p className="vault-contact-caption">Contact info needs an address, a phone number, or an email address.</p>
-    <div className="vault-address-title">Address</div>
+    <p className="vault-contact-caption">{m(msg("Contact info needs an address, a phone number, or an email address."))}</p>
+    <div className="vault-address-title">{m(msg("Address"))}</div>
     <div className="vault-contact-group">
-      <Field label="Country"><input {...f("country")} placeholder="US" autoComplete="country" className={inputClass} /></Field>
-      <Field label="Street" desktopLabel="Address"><input {...f("street")} autoComplete="address-line1" placeholder="Street address" className={inputClass} /></Field>
-      <Field label="Apt or unit" desktopLabel="Address line 2"><input {...f("apt")} autoComplete="address-line2" placeholder="Optional" className={inputClass} /></Field>
-      <Field label="City"><input {...f("city")} placeholder="City" autoComplete="address-level2" className={inputClass} /></Field>
-      <Field label="State" desktopLabel="State or region"><input {...f("state")} placeholder="State" autoComplete="address-level1" className={inputClass} /></Field>
-      <Field label="ZIP code" desktopLabel="ZIP or postal code"><input {...f("zip")} placeholder="ZIP code" autoComplete="postal-code" className={inputClass} /></Field>
+      <Field label={m(msg("Country"))}><input {...f("country")} placeholder={m(msg("US"))} autoComplete="country" className={inputClass} /></Field>
+      <Field label={m(msg("Street"))} desktopLabel={m(msg("Address"))}><input {...f("street")} autoComplete="address-line1" placeholder={m(msg("Street address"))} className={inputClass} /></Field>
+      <Field label={m(msg("Apt or unit"))} desktopLabel={m(msg("Address line 2"))}><input {...f("apt")} autoComplete="address-line2" placeholder={m(msg("Optional"))} className={inputClass} /></Field>
+      <Field label={m(msg("City"))}><input {...f("city")} placeholder={m(msg("City"))} autoComplete="address-level2" className={inputClass} /></Field>
+      <Field label={m(msg("State"))} desktopLabel={m(msg("State or region"))}><input {...f("state")} placeholder={m(msg("State"))} autoComplete="address-level1" className={inputClass} /></Field>
+      <Field label={m(msg("ZIP code"))} desktopLabel={m(msg("ZIP or postal code"))}><input {...f("zip")} placeholder={m(msg("ZIP code"))} autoComplete="postal-code" className={inputClass} /></Field>
     </div>
     <div className="flex gap-1">{(["home", "work", "other"] satisfies NonNullable<ContactInput["kind"]>[]).map((kind) => <button key={kind} type="button" onClick={() => onChange({ ...value, kind })} className={clsx("h-8 rounded-full px-3 text-[13px] capitalize", (value.kind ?? "home") === kind ? "bg-pill text-pill-fg" : "bg-pill-soft hover:bg-active")}>{kind}</button>)}</div>
   </div>;
@@ -435,11 +437,11 @@ function EditDialog({ item, type, onClose }: { item: VaultItem | null; type?: "l
         if (!item || password) body.password = password;
         saved = item ? await vaultApi.update(item.id, body) : await vaultApi.create({ type: "login", ...body });
       } else {
-        const title = contact.label || contact.name || contact.email || "Contact info";
+        const title = contact.label || contact.name || contact.email || m(msg("Contact info"));
         saved = item ? await vaultApi.update(item.id, { ...contact, title }) : await vaultApi.create({ type: "contact", ...contact, title });
       }
       useApp.setState((s) => ({ vault: [...(s.vault ?? []).filter((entry) => entry.id !== saved.id), saved] }));
-      toast(item ? "Saved" : "Saved to Vault");
+      toast(item ? m(msg("Saved")) : m(msg("Saved to Vault")));
       onClose();
     } catch (e: any) {
       toast(e.message);
@@ -449,19 +451,19 @@ function EditDialog({ item, type, onClose }: { item: VaultItem | null; type?: "l
 
   return (
     <Sheet
-      title={item ? `Edit ${item.title}` : kind === "login" ? "New login" : "New contact info"}
+      title={item ? `Edit ${item.title}` : kind === "login" ? m(msg("New login")) : m(msg("New contact info"))}
       className={clsx("vault-edit-sheet", kind === "login" ? "vault-login-sheet" : "vault-contact-sheet")}
-      headerActions={kind === "login" ? <Pill className="vault-header-save" variant="soft" onClick={save} disabled={!canSave || busy}>{busy ? <Spinner /> : "Save"}</Pill> : undefined}
+      headerActions={kind === "login" ? <Pill className="vault-header-save" variant="soft" onClick={save} disabled={!canSave || busy}>{busy ? <Spinner /> : m(msg("Save"))}</Pill> : undefined}
       icon={kind === "login" ? <SiteIcon domain={domain} size={30} /> : <UserRound size={18} className="text-muted" />}
       onClose={onClose}
       footer={
         <>
           <span className="flex-1" />
           <Pill className="vault-cancel-edit" variant="soft" onClick={onClose}>
-            Cancel
+            {m(msg("Cancel"))}
           </Pill>
           <Pill onClick={save} disabled={!canSave || busy}>
-            {busy && <Spinner />} {kind === "login" ? "Save login" : "Save contact info"}
+            {busy && <Spinner />} {kind === "login" ? m(msg("Save login")) : m(msg("Save contact info"))}
           </Pill>
         </>
       }
@@ -475,35 +477,35 @@ function EditDialog({ item, type, onClose }: { item: VaultItem | null; type?: "l
         <fieldset disabled={busy} className="min-w-0 space-y-2.5">
           {kind === "login" ? (
             <>
-              <Field label="Name"><input value={login.title ?? ""} onChange={(e) => setLogin({ ...login, title: e.target.value })} className={inputClass} /></Field>
+              <Field label={m(msg("Name"))}><input value={login.title ?? ""} onChange={(e) => setLogin({ ...login, title: e.target.value })} className={inputClass} /></Field>
               <RepeatedFields kind="website" values={websites} onChange={websites => setLogin({ ...login, websites, website: websites[0] ?? "" })} />
               <div className="vault-credentials">
-              <Field label="Username or email">
+              <Field label={m(msg("Username or email"))}>
                 <input value={login.username ?? ""} onChange={(e) => setLogin({ ...login, username: e.target.value })} autoComplete="off" className={inputClass} />
               </Field>
-              <Field label="Password">
-                <PasswordInput value={password} onChange={setPassword} placeholder={item?.type === "login" && item.hasPassword ? "Unchanged" : ""} />
+              <Field label={m(msg("Password"))}>
+                <PasswordInput value={password} onChange={setPassword} placeholder={item?.type === "login" && item.hasPassword ? m(msg("Unchanged")) : ""} />
               </Field>
               </div>
-              <Field label="Hints">
+              <Field label={m(msg("Hints"))}>
                 <textarea value={login.hints ?? ""} onChange={(e) => setLogin({ ...login, hints: e.target.value })} rows={2} className={clsx(inputClass, "h-auto resize-none py-2")} />
               </Field>
-              <p className="vault-hints-helper">Tell Bot when to use this entry</p>
+              <p className="vault-hints-helper">{m(msg("Tell Bot when to use this entry"))}</p>
               <div className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px]">API token or key</span>
-                  <span className="block text-[12px] text-muted">Bots can read it to call an API. Leave off for website passwords, which Bots only type into the sign-in page.</span>
+                  <span className="block text-[13.5px]">{m(msg("API token or key"))}</span>
+                  <span className="block text-[12px] text-muted">{m(msg("Bots can read it to call an API. Leave off for website passwords, which Bots only type into the sign-in page."))}</span>
                 </span>
-                <Switch checked={login.botCanRead === true} onChange={(v) => setLogin({ ...login, botCanRead: v })} label="API token or key" />
+                <Switch checked={login.botCanRead === true} onChange={(v) => setLogin({ ...login, botCanRead: v })} label={m(msg("API token or key"))} />
               </div>
 
             </>
           ) : (
             <>
               <ContactFields value={contact} onChange={setContact} />
-              <Field label="Hints">
+              <Field label={m(msg("Hints"))}>
                 <textarea value={contact.hints ?? ""} onChange={(e) => setContact({ ...contact, hints: e.target.value })} rows={2} className={clsx(inputClass, "h-auto resize-none py-2")} />
-              </Field><p className="vault-hints-helper">Tell Bot when to use this entry</p>
+              </Field><p className="vault-hints-helper">{m(msg("Tell Bot when to use this entry"))}</p>
             </>
           )}
           <button type="submit" hidden />
@@ -524,13 +526,13 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   const read = async (file: File) => {
     setError("");
     setParsed(null);
-    if (file.size > 20 * 1024 * 1024) return setError("That file is too big for a password export.");
+    if (file.size > 20 * 1024 * 1024) return setError(m(msg("That file is too big for a password export.")));
     try {
       const result = parseVaultCsv(await file.text());
-      if (!result.items.length) return setError("No logins or contact info found in that file. Export a CSV from your password manager and try again.");
+      if (!result.items.length) return setError(m(msg("No logins or contact info found in that file. Export a CSV from your password manager and try again.")));
       setParsed({ ...result, fileName: file.name });
     } catch {
-      setError("Couldn't read that file as CSV.");
+      setError(m(msg("Couldn't read that file as CSV.")));
     }
   };
   const doImport = async () => {
@@ -539,8 +541,8 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     try {
       const r = await vaultApi.import(parsed.items);
       try { useApp.setState({ vault: await vaultApi.list() }); }
-      catch { toast("Import completed, but couldn't refresh Vault. Reopen Vault to reload it."); onClose(); return; }
-      toast(`Imported ${r.added + r.updated} item${r.added + r.updated === 1 ? "" : "s"}${r.skipped ? ` (${r.skipped} already saved)` : ""}`);
+      catch { toast(m(msg("Import completed, but couldn't refresh Vault. Reopen Vault to reload it."))); onClose(); return; }
+      toast(`${m(msg("{count, plural, one {Imported {count} item} other {Imported {count} items}}", { count: r.added + r.updated }))}${r.skipped ? ` ${m(msg("({count} already saved)", { count: r.skipped }))}` : ""}`);
       onClose();
     } catch (e: any) {
       setError(e.message);
@@ -550,36 +552,36 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet
-      title="Import from CSV"
+      title={m(msg("Import from CSV"))}
       icon={<FileUp size={18} className="text-muted" />}
       onClose={onClose}
       footer={
         <>
           <span className="flex-1" />
           <Pill className="vault-cancel-edit" variant="soft" onClick={onClose}>
-            Cancel
+            {m(msg("Cancel"))}
           </Pill>
           <Pill onClick={doImport} disabled={!parsed || busy}>
-            {busy && <Spinner />} Import {parsed ? parsed.items.length : ""} items
+            {busy && <Spinner />} {parsed ? m(msg("{count, plural, one {Import {count} item} other {Import {count} items}}", { count: parsed.items.length })) : m(msg("Import items"))}
           </Pill>
         </>
       }
     >
-      <p className="text-[13px] text-muted">Export a CSV from 1Password, Chrome or Edge, Safari or Apple Passwords, Firefox, Bitwarden or LastPass, then choose it here.</p>
-      <p className="mt-2 text-[13px] text-muted">The file is read on this device and never uploaded. Only the items in it are saved to your Vault.</p>
+      <p className="text-[13px] text-muted">{m(msg("Export a CSV from 1Password, Chrome or Edge, Safari or Apple Passwords, Firefox, Bitwarden or LastPass, then choose it here."))}</p>
+      <p className="mt-2 text-[13px] text-muted">{m(msg("The file is read on this device and never uploaded. Only the items in it are saved to your Vault."))}</p>
       <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={(e) => e.target.files?.[0] && read(e.target.files[0])} />
       <Pill variant="soft" className="mt-4" onClick={() => input.current?.click()}>
-        <FileUp size={14} /> Choose CSV file
+        <FileUp size={14} /> {m(msg("Choose CSV file"))}
       </Pill>
       {parsed && (
         <div className="mt-4 rounded-xl border border-line px-3.5 py-3 text-[13px]">
           <div className="truncate font-medium">{parsed.fileName}</div>
           <div className="mt-0.5 text-muted">
-            {parsed.format} export · {logins} login{logins === 1 ? "" : "s"}
-            {contacts ? ` · ${contacts} contact info` : ""}
-            {parsed.skipped ? ` · ${parsed.skipped} skipped (notes, cards or empty rows)` : ""}
+            {m(msg("{format} export", { format: parsed.format }))} · {m(msg("{count, plural, one {{count} login} other {{count} logins}}", { count: logins }))}
+            {contacts ? ` · ${m(msg("{count} contact info", { count: contacts }))}` : ""}
+            {parsed.skipped ? ` · ${m(msg("{count} skipped (notes, cards or empty rows)", { count: parsed.skipped }))}` : ""}
           </div>
-          <div className="mt-2 text-[12px] text-muted">Logins already in your Vault for the same site and username are updated.</div>
+          <div className="mt-2 text-[12px] text-muted">{m(msg("Logins already in your Vault for the same site and username are updated."))}</div>
         </div>
       )}
       {error && <div className="mt-3 text-[13px] text-danger">{error}</div>}

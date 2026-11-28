@@ -9,6 +9,8 @@ import { findTidyTask, tidyScheduleText, tidyState } from "../lib/memoryTidy";
 import { setRoutineModel } from "../lib/routines";
 import { ModelPicker, modelDisplayName } from "./ModelPicker";
 import type { Bot, ModelSelection } from "../lib/types";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // While no one is editing, the tab picks up the Bot's own edits on this beat.
 const REFRESH_MS = 5_000;
@@ -32,7 +34,7 @@ export function MemoryTab({ bot }: { bot: Bot }) {
       setFiles(next);
       setError("");
     } catch (cause) {
-      if (!quiet && shownSlug.current === slug) setError(cause instanceof Error ? cause.message : "Couldn't load memory");
+      if (!quiet && shownSlug.current === slug) setError(cause instanceof Error ? cause.message : m(msg("Couldn't load memory")));
     }
   }, [bot.slug]);
 
@@ -46,9 +48,9 @@ export function MemoryTab({ bot }: { bot: Bot }) {
   }, [load]);
 
   const tidy = () => {
-    if (!bot.mainThreadId) { toast("This Bot has no main conversation yet."); return; }
+    if (!bot.mainThreadId) { toast(m(msg("This Bot has no main conversation yet."))); return; }
     const draft = chatDraft(bot, bot.mainThreadId);
-    draft.setText([draft.getSnapshot().text, files?.tidyPrompt || "Tidy your memory file: merge duplicates, group related lines under headings, and remove anything stale or contradictory. Tell me what you changed."].filter(Boolean).join("\n\n"));
+    draft.setText([draft.getSnapshot().text, files?.tidyPrompt || m(msg("Tidy your memory file: merge duplicates, group related lines under headings, and remove anything stale or contradictory. Tell me what you changed."))].filter(Boolean).join("\n\n"));
     selectThread(bot, bot.mainThreadId);
     setDetailsOpen(false);
   };
@@ -66,9 +68,9 @@ export function MemoryTab({ bot }: { bot: Bot }) {
     setModelBusy(true);
     try {
       await setRoutineModel(routine, bot, selection);
-      toast(`Tidy runs on ${modelDisplayName(selection, useApp.getState().providers)}.`);
+      toast(m(msg("Tidy runs on {model}.", { model: modelDisplayName(selection, useApp.getState().providers) })));
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "Couldn't change the tidy model");
+      toast(cause instanceof Error ? cause.message : m(msg("Couldn't change the tidy model")));
     } finally { setModelBusy(false); }
   };
   const changeTidy = async (next: TidyFrequency) => {
@@ -76,29 +78,29 @@ export function MemoryTab({ bot }: { bot: Bot }) {
     setTidyBusy(next);
     try {
       await memoryApi.tidy(bot.slug, next);
-      toast(next === "off" ? "Automatic tidy off" : next === "weekly" ? "Tidying every Monday at 03:30" : "Tidying every night at 03:30");
+      toast(next === "off" ? m(msg("Automatic tidy off")) : next === "weekly" ? m(msg("Tidying every Monday at 03:30")) : m(msg("Tidying every night at 03:30")));
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "Couldn't change the tidy schedule");
+      toast(cause instanceof Error ? cause.message : m(msg("Couldn't change the tidy schedule")));
     } finally { setTidyBusy(null); }
   };
 
   if (!files && !error) return <div className="grid h-32 place-items-center text-muted"><Spinner /></div>;
-  if (!files) return <div role="alert" className="rounded-xl border border-line p-3 text-[13px] text-danger">Couldn't load memory: {error} <button className="ml-2 underline" onClick={() => void load()}>Retry</button></div>;
+  if (!files) return <div role="alert" className="rounded-xl border border-line p-3 text-[13px] text-danger">{m(msg("Couldn't load memory: {error}", { error }))} <button className="ml-2 underline" onClick={() => void load()}>{m(msg("Retry"))}</button></div>;
 
   return (
     <div className="memory-pane">
       <div className="mb-1 flex items-center gap-2">
-        <h2 className="pane-title text-[18px] font-medium">Memory</h2>
-        <Pill variant="soft" onClick={() => void load()} className="ml-auto h-8" aria-label="Refresh memory" title="Refresh"><RefreshCw size={13} /></Pill>
+        <h2 className="pane-title text-[18px] font-medium">{m(msg("Memory"))}</h2>
+        <Pill variant="soft" onClick={() => void load()} className="ml-auto h-8" aria-label={m(msg("Refresh memory"))} title={m(msg("Refresh"))}><RefreshCw size={13} /></Pill>
       </div>
-      <p className="mb-4 text-[12.5px] leading-relaxed text-muted">What {bot.name} remembers between sessions. It edits these files as it learns, and so can you. New sessions start with them.</p>
-      {error && <div role="alert" className="mb-3 rounded-xl border border-line p-3 text-[13px] text-danger">Couldn't refresh memory: {error}</div>}
+      <p className="mb-4 text-[12.5px] leading-relaxed text-muted">{m(msg("What {bot} remembers between sessions. It edits these files as it learns, and so can you. New sessions start with them.", { bot: bot.name }))}</p>
+      {error && <div role="alert" className="mb-3 rounded-xl border border-line p-3 text-[13px] text-danger">{m(msg("Couldn't refresh memory: {error}", { error }))}</div>}
 
       <MemoryFileCard
         key={`${bot.slug}:bot`}
         title={bot.name}
         file={files.bot}
-        empty={`Nothing yet. ${bot.name} adds things here as it learns them, or write them yourself.`}
+        empty={m(msg("Nothing yet. {bot} adds things here as it learns them, or write them yourself.", { bot: bot.name }))}
         editing={editing === "bot"}
         locked={editing === "shared"}
         onEdit={(on) => setEditing(on ? "bot" : null)}
@@ -108,9 +110,9 @@ export function MemoryTab({ bot }: { bot: Bot }) {
       />
       <MemoryFileCard
         key={`${bot.slug}:shared`}
-        title="Shared by all Bots"
+        title={m(msg("Shared by all Bots"))}
         file={files.shared}
-        empty="Nothing shared yet. Facts every Bot should know go here: your name, time zone, key people."
+        empty={m(msg("Nothing shared yet. Facts every Bot should know go here: your name, time zone, key people."))}
         editing={editing === "shared"}
         locked={editing === "bot"}
         onEdit={(on) => setEditing(on ? "shared" : null)}
@@ -122,32 +124,32 @@ export function MemoryTab({ bot }: { bot: Bot }) {
       <div className="memory-tidy mt-1 rounded-xl border border-line bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="text-[13px]">Tidy now</div>
-            <div className="text-[12px] text-muted">Ask {bot.name} to clean up the files above.</div>
+            <div className="text-[13px]">{m(msg("Tidy now"))}</div>
+            <div className="text-[12px] text-muted">{m(msg("Ask {bot} to clean up the files above.", { bot: bot.name }))}</div>
           </div>
-          <Pill variant="soft" onClick={tidy}><Sparkles size={13} aria-hidden="true" /> Ask {bot.name} to tidy</Pill>
+          <Pill variant="soft" onClick={tidy}><Sparkles size={13} aria-hidden="true" /> {m(msg("Ask {bot} to tidy", { bot: bot.name }))}</Pill>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[13px]">Tidy automatically</div>
+            <div className="text-[13px]">{m(msg("Tidy automatically"))}</div>
             <div className="text-[12px] text-muted">{tidyScheduleText(frequency)}{frequency !== "off" && frequency !== "custom" && " · in its own conversation"}</div>
           </div>
-          <div role="radiogroup" aria-label="Tidy frequency" className="flex items-center gap-1.5">
+          <div role="radiogroup" aria-label={m(msg("Tidy frequency"))} className="flex items-center gap-1.5">
             {(["off", "weekly", "nightly"] as const).map((value) => (
-              <Pill key={value} role="radio" aria-checked={frequency === value} variant={frequency === value ? "primary" : "soft"} disabled={Boolean(tidyBusy) || !bot.mainThreadId} onClick={() => void changeTidy(value)} title={!bot.mainThreadId ? "This Bot has no main conversation yet" : undefined}>
-                {value === "off" ? "Off" : value === "weekly" ? "Weekly" : "Nightly"}
+              <Pill key={value} role="radio" aria-checked={frequency === value} variant={frequency === value ? "primary" : "soft"} disabled={Boolean(tidyBusy) || !bot.mainThreadId} onClick={() => void changeTidy(value)} title={!bot.mainThreadId ? m(msg("This Bot has no main conversation yet")) : undefined}>
+                {value === "off" ? m(msg("Off")) : value === "weekly" ? m(msg("Weekly")) : m(msg("Nightly"))}
               </Pill>
             ))}
           </div>
         </div>
         {routine && <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <div className="min-w-0 flex-1">
-            <div className="text-[13px]">Tidy model</div>
-            <p id="tidy-model-note" className="text-[12px] text-muted">Runs in its own conversation on this model.</p>
+            <div className="text-[13px]">{m(msg("Tidy model"))}</div>
+            <p id="tidy-model-note" className="text-[12px] text-muted">{m(msg("Runs in its own conversation on this model."))}</p>
           </div>
-          <ModelPicker value={tidyModel} onChange={(selection) => void changeTidyModel(selection)} triggerClassName="min-h-11" describedBy="tidy-model-note" title="Tidy model" />
+          <ModelPicker value={tidyModel} onChange={(selection) => void changeTidyModel(selection)} triggerClassName="min-h-11" describedBy="tidy-model-note" title={m(msg("Tidy model"))} />
         </div>}
-        {routine?.threadId && <button type="button" aria-label={`View tidy runs for ${bot.name}`} className="mt-2 text-[12px] text-fg underline underline-offset-2" onClick={() => { selectThread(bot, routine.threadId!); setDetailsOpen(false); }}>View runs</button>}
+        {routine?.threadId && <button type="button" aria-label={m(msg("View tidy runs for {bot}", { bot: bot.name }))} className="mt-2 text-[12px] text-fg underline underline-offset-2" onClick={() => { selectThread(bot, routine.threadId!); setDetailsOpen(false); }}>{m(msg("View runs"))}</button>}
       </div>
     </div>
   );
@@ -177,10 +179,10 @@ function MemoryFileCard({ title, file, empty, editing, locked, onEdit, onSave, o
     setSaving(true);
     try {
       const result = await onSave(draft, revision);
-      if (result.ok) { setConflict(null); onEdit(false); onSaved(); toast("Memory saved"); return; }
+      if (result.ok) { setConflict(null); onEdit(false); onSaved(); toast(m(msg("Memory saved"))); return; }
       setConflict({ revision: result.revision, text: result.text });
     } catch (cause) {
-      toast(cause instanceof Error ? cause.message : "Couldn't save memory");
+      toast(cause instanceof Error ? cause.message : m(msg("Couldn't save memory")));
     } finally {
       setSaving(false);
     }
@@ -190,11 +192,11 @@ function MemoryFileCard({ title, file, empty, editing, locked, onEdit, onSave, o
   return <section className="mb-5" aria-label={title}>
     <div className="mb-1.5 flex items-center gap-2 px-1">
       <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted">{title} · <span className="font-mono text-[11.5px]">{file.path}</span></span>
-      {!editing && <Pill variant="soft" className="h-7 px-2.5 text-[12px]" disabled={locked} title={locked ? "Save or cancel the other file first" : undefined} onClick={start}><Pencil size={12} /> Edit</Pill>}
+      {!editing && <Pill variant="soft" className="h-7 px-2.5 text-[12px]" disabled={locked} title={locked ? m(msg("Save or cancel the other file first")) : undefined} onClick={start}><Pencil size={12} /> {m(msg("Edit"))}</Pill>}
     </div>
     {editing ? <div className="rounded-xl border border-line bg-card p-2">
       <textarea
-        aria-label={`Edit ${title} memory`}
+        aria-label={m(msg("Edit {title} memory", { title }))}
         className="memory-editor block w-full resize-y rounded-lg bg-transparent p-2 font-mono text-[12.5px] leading-[20px] outline-none"
         value={draft}
         rows={Math.min(24, Math.max(8, draft.split("\n").length + 1))}
@@ -208,14 +210,14 @@ function MemoryFileCard({ title, file, empty, editing, locked, onEdit, onSave, o
       {conflict && <div role="alert" className="mx-1 mt-2 rounded-lg border border-line bg-elevated p-2.5 text-[12.5px]">
         {botName} changed this file while you were editing.
         <div className="mt-2 flex flex-wrap gap-2">
-          <Pill variant="soft" className="h-7 text-[12px]" disabled={saving} onClick={() => void save(conflict.revision)}>Save mine over it</Pill>
-          <Pill variant="soft" className="h-7 text-[12px]" onClick={useTheirs}>Load theirs</Pill>
+          <Pill variant="soft" className="h-7 text-[12px]" disabled={saving} onClick={() => void save(conflict.revision)}>{m(msg("Save mine over it"))}</Pill>
+          <Pill variant="soft" className="h-7 text-[12px]" onClick={useTheirs}>{m(msg("Load theirs"))}</Pill>
         </div>
       </div>}
       <div className="mt-2 flex items-center gap-2 px-1">
-        <span className="mr-auto text-[11.5px] text-muted">Markdown · ⌘S to save</span>
-        <Pill variant="soft" className="h-7 text-[12px]" onClick={cancel}>Cancel</Pill>
-        <Pill className="h-7 text-[12px]" disabled={saving || draft === file.text && !conflict} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</Pill>
+        <span className="mr-auto text-[11.5px] text-muted">{m(msg("Markdown · ⌘S to save"))}</span>
+        <Pill variant="soft" className="h-7 text-[12px]" onClick={cancel}>{m(msg("Cancel"))}</Pill>
+        <Pill className="h-7 text-[12px]" disabled={saving || draft === file.text && !conflict} onClick={() => void save()}>{saving ? m(msg("Saving…")) : m(msg("Save"))}</Pill>
       </div>
     </div> : file.text.trim()
       ? <div className="memory-view md rounded-xl border border-line bg-card px-3.5 py-3 text-[13.5px] leading-[21px] break-words"><RichMarkdown>{file.text}</RichMarkdown></div>

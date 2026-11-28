@@ -8,12 +8,17 @@ import { WORK_DAY, type WorkRow } from "../lib/workOverview";
 import { Avatar } from "./Avatar";
 import { useWorkRows } from "./useWorkOverview";
 import { PendingThreadCards } from "./RunControls";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 const groups = [
-  { id: "needs", label: "Needs you" },
-  { id: "working", label: "Working" },
-  { id: "done", label: "Done" },
+  { id: "needs", label: msg("Needs you") },
+  { id: "working", label: msg("Working") },
+  { id: "done", label: msg("Done") },
 ] as const;
+
+// Statuses are data (the classes below match on them); only their display is translated.
+const statusLabel = (status: WorkRow["status"]) => ({ "Needs you": m(msg("Needs you")), Working: m(msg("Working")), Completed: m(msg("Completed")), Failed: m(msg("Failed")), Cancelled: m(msg("Cancelled")) })[status];
 
 function elapsed(at: string, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(at)) / 60_000));
@@ -44,7 +49,7 @@ function WorkItem({ row, now }: { row: WorkRow; now: number }) {
         <span className="block truncate text-[12.5px] leading-[18px] text-muted">{bot.name}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end text-[12px]">
-        <span className={clsx(status === "Needs you" ? "text-attention" : status === "Failed" ? "text-danger" : status === "Completed" ? "text-success" : "text-muted")}>{status}</span>
+        <span className={clsx(status === "Needs you" ? "text-attention" : status === "Failed" ? "text-danger" : status === "Completed" ? "text-success" : "text-muted")}>{statusLabel(status)}</span>
         {detail && <time dateTime={at ?? undefined} className="tabular-nums text-muted">{detail}</time>}
       </span>
       <ChevronRight size={15} aria-hidden="true" className="shrink-0 text-muted" />
@@ -52,7 +57,7 @@ function WorkItem({ row, now }: { row: WorkRow; now: number }) {
     {row.group === "needs" && (row.request.kind === "inline"
       ? <PendingThreadCards bot={bot} threadId={id} requestId={row.request.id} />
       : <a className="mx-3 mb-2 inline-flex min-h-10 items-center text-[13px] text-accent underline" target="_blank" rel="noreferrer"
-          href={`${threadLink}&handoff=t3`}>Respond in T3 Code</a>)}
+          href={`${threadLink}&handoff=t3`}>{m(msg("Respond in T3 Code"))}</a>)}
   </li>;
 }
 
@@ -66,17 +71,17 @@ export function WorkPage({ onBack }: { onBack?: () => void }) {
   const visible = rows.filter((row) => row.group !== "done" || Date.parse(row.at) >= now - WORK_DAY);
   return <div className="flex min-w-0 flex-1 flex-col">
     <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-6">
-      {onBack && <button className="grid size-10 place-items-center rounded-full hover:bg-hover" aria-label="Back" onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button>}
-      <h1 className="text-[20px] font-medium">Work</h1>
+      {onBack && <button className="grid size-10 place-items-center rounded-full hover:bg-hover" aria-label={m(msg("Back"))} onClick={onBack}><ArrowLeft size={20} aria-hidden="true" /></button>}
+      <h1 className="text-[20px] font-medium">{m(msg("Work"))}</h1>
     </header>
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-8 sm:px-6 sm:pt-6">
       <div className="mx-auto flex max-w-[720px] flex-col gap-5">
-        {!visible.length && <p className="text-[13.5px] text-muted">No work to show.</p>}
+        {!visible.length && <p className="text-[13.5px] text-muted">{m(msg("No work to show."))}</p>}
         {groups.map(({ id, label }) => {
           const items = visible.filter((row) => row.group === id);
           if (!items.length) return null;
           return <section key={id} aria-labelledby={`work-${id}`}>
-            <h2 id={`work-${id}`} className="mb-2 px-1 text-[13.5px] font-medium">{label}</h2>
+            <h2 id={`work-${id}`} className="mb-2 px-1 text-[13.5px] font-medium">{m(label)}</h2>
             <ul className="rounded-2xl border border-line bg-card p-1">
               {items.map((row) => <WorkItem key={row.id} row={row} now={now} />)}
             </ul>

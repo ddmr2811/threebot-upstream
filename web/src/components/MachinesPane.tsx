@@ -8,25 +8,28 @@ import { Group, Row, Select } from "./SettingsParts";
 import { Pill, Spinner } from "./ui";
 import { MACHINE_STATUS, machineDot } from "./MachineBadge";
 import { loadMachines, toast, useApp } from "../store";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export const LOCAL: CodingMachine = { environmentId: "local", label: "This machine" };
+export const machineName = (machine: CodingMachine) => machine.environmentId === LOCAL.environmentId ? m(msg("This machine")) : machine.label;
 
 function ago(at: string | null) {
-  if (!at) return "Never";
+  if (!at) return m(msg("Never"));
   const minutes = Math.round((Date.now() - Date.parse(at)) / 60_000);
-  if (!Number.isFinite(minutes)) return "Never";
-  if (minutes < 2) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (!Number.isFinite(minutes)) return m(msg("Never"));
+  if (minutes < 2) return m(msg("Just now"));
+  if (minutes < 60) return m(msg("{minutes} min ago", { minutes }));
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return new Date(at).toLocaleDateString();
+  if (hours < 48) return m(msg("{hours} h ago", { hours }));
+  return new Date(at).toLocaleDateString(document.documentElement.lang || undefined);
 }
 
 const ROUTE: Record<Machine["route"], string> = {
-  local: "Threebot runs here",
-  direct: "Paired: live threads, files and pictures",
-  linked: "Through T3's link: read and message threads",
-  none: "Link it again in T3 Code",
+  local: msg("Threebot runs here"),
+  direct: msg("Paired: live threads, files and pictures"),
+  linked: msg("Through T3's link: read and message threads"),
+  none: msg("Link it again in T3 Code"),
 };
 
 /** A machine select for "Where coding work runs": this machine, or one T3 links. */
@@ -35,17 +38,17 @@ export function MachineSelect({ label, value, onChange, machines, allowEmpty, in
 }) {
   const options: CodingMachine[] = [LOCAL, ...machines.filter((m) => !m.local).map((m) => ({ environmentId: m.environmentId, label: m.label }))];
   // A saved machine T3 no longer lists stays selectable, so the setting isn't lost without a word.
-  if (value && !options.some((o) => o.environmentId === value.environmentId)) options.push({ ...value, label: `${value.label} (not linked)` });
+  if (value && !options.some((o) => o.environmentId === value.environmentId)) options.push({ ...value, label: m(msg("{machine} (not linked)", { machine: value.label })) });
   const change = (id: string) => onChange(options.find((option) => option.environmentId === id) ?? null);
   if (inSettings) {
-    const pairs: (readonly [string, string])[] = options.map((option) => [option.environmentId, option.label]);
+    const pairs: (readonly [string, string])[] = options.map((option) => [option.environmentId, machineName(option)]);
     if (allowEmpty !== undefined) pairs.unshift(["", allowEmpty]);
     return <Select label={label} className="max-w-48" value={value?.environmentId ?? ""} onChange={change} options={pairs} />;
   }
   return <select aria-label={label} value={value?.environmentId ?? ""} onChange={(event) => change(event.target.value)}
     className="h-8 max-w-48 rounded-lg border border-line bg-elevated px-2 text-[13px] outline-none">
     {allowEmpty !== undefined && <option value="">{allowEmpty}</option>}
-    {options.map((option) => <option key={option.environmentId} value={option.environmentId}>{option.label}</option>)}
+    {options.map((option) => <option key={option.environmentId} value={option.environmentId}>{machineName(option)}</option>)}
   </select>;
 }
 
@@ -54,12 +57,12 @@ export function CodingWorkRows({ value, onChange, machines, inherit, inSettings 
   const custom = !inherit || value !== null;
   const preferred = custom ? value?.preferred ?? LOCAL : null;
   return <>
-    <Row title="Preferred machine" desc="Bots start coding work (repos, builds, tests) here when it's reachable.">
-      <MachineSelect inSettings={inSettings} label="Preferred machine" value={preferred} machines={machines} allowEmpty={inherit}
+    <Row title={m(msg("Preferred machine"))} desc={m(msg("Bots start coding work (repos, builds, tests) here when it's reachable."))}>
+      <MachineSelect inSettings={inSettings} label={m(msg("Preferred machine"))} value={preferred} machines={machines} allowEmpty={inherit}
         onChange={(machine) => onChange(machine ? { preferred: machine, fallback: machine.environmentId === LOCAL.environmentId ? null : value?.fallback ?? LOCAL } : null)} />
     </Row>
-    {preferred && preferred.environmentId !== LOCAL.environmentId && <Row title="Otherwise" desc={`Where the work goes while ${preferred.label} is asleep or offline.`}>
-      <MachineSelect inSettings={inSettings} label="Fallback machine" value={value?.fallback ?? LOCAL} machines={machines.filter((m) => m.environmentId !== preferred.environmentId)}
+    {preferred && preferred.environmentId !== LOCAL.environmentId && <Row title={m(msg("Otherwise"))} desc={m(msg("Where the work goes while {machine} is asleep or offline.", { machine: machineName(preferred) }))}>
+      <MachineSelect inSettings={inSettings} label={m(msg("Fallback machine"))} value={value?.fallback ?? LOCAL} machines={machines.filter((m) => m.environmentId !== preferred.environmentId)}
         onChange={(machine) => onChange({ preferred, fallback: machine ?? LOCAL })} />
     </Row>}
   </>;
@@ -71,31 +74,31 @@ function PairRow({ machine }: { machine: Machine }) {
   const [busy, setBusy] = useState(false);
   const pair = async () => {
     setBusy(true);
-    try { await api.pairMachine(machine.environmentId, code.trim()); setOpen(false); setCode(""); toast(`Paired with ${machine.label}`); await loadMachines(true); }
-    catch (error) { toast(error instanceof Error ? error.message : "Couldn't pair"); }
+    try { await api.pairMachine(machine.environmentId, code.trim()); setOpen(false); setCode(""); toast(m(msg("Paired with {machine}", { machine: machine.label }))); await loadMachines(true); }
+    catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't pair"))); }
     finally { setBusy(false); }
   };
   const unpair = async () => {
     setBusy(true);
     try { await api.unpairMachine(machine.environmentId); await loadMachines(true); }
-    catch (error) { toast(error instanceof Error ? error.message : "Couldn't unpair"); }
+    catch (error) { toast(error instanceof Error ? error.message : m(msg("Couldn't unpair"))); }
     finally { setBusy(false); }
   };
-  if (machine.paired) return <Pill variant="ghost" disabled={busy} onClick={() => void unpair()}>Unpair</Pill>;
+  if (machine.paired) return <Pill variant="ghost" disabled={busy} onClick={() => void unpair()}>{m(msg("Unpair"))}</Pill>;
   if (machine.route === "direct") return null;
-  if (!open) return <Pill variant="soft" disabled={machine.status !== "online"} onClick={() => setOpen(true)} title={machine.status === "online" ? "Show files and live threads from this machine" : "Pair while the machine is online"}>Pair</Pill>;
+  if (!open) return <Pill variant="soft" disabled={machine.status !== "online"} onClick={() => setOpen(true)} title={machine.status === "online" ? m(msg("Show files and live threads from this machine")) : m(msg("Pair while the machine is online"))}>{m(msg("Pair"))}</Pill>;
   return <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void pair(); }}>
-    <input aria-label={`Pairing code from ${machine.label}`} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="Pairing code" className="settings-input w-32" />
-    <Pill type="submit" disabled={busy || !code.trim()}>{busy ? "Pairing…" : "Pair"}</Pill>
+    <input aria-label={m(msg("Pairing code from {machine}", { machine: machine.label }))} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder={m(msg("Pairing code"))} className="settings-input w-32" />
+    <Pill type="submit" disabled={busy || !code.trim()}>{busy ? m(msg("Pairing…")) : m(msg("Pair"))}</Pill>
   </form>;
 }
 
 function MachineRow({ machine }: { machine: Machine }) {
   const Icon = machine.laptop ? Laptop : Server;
   const details = [
-    machine.local ? "This machine" : machine.status === "online" ? "Seen just now" : `Last seen ${ago(machine.lastSeenAt).toLowerCase()}`,
-    machine.t3Version ? `T3 Code ${machine.t3Version}` : "T3 version unknown",
-    machine.threebotVersion ? `Threebot ${machine.threebotVersion}` : machine.local ? null : "No Threebot detected",
+    machine.local ? m(msg("This machine")) : machine.status === "online" ? m(msg("Seen just now")) : m(msg("Last seen {when}", { when: ago(machine.lastSeenAt).toLowerCase() })),
+    machine.t3Version ? `T3 Code ${machine.t3Version}` : m(msg("T3 version unknown")),
+    machine.threebotVersion ? `Threebot ${machine.threebotVersion}` : machine.local ? null : m(msg("No Threebot detected")),
   ].filter(Boolean).join(" · ");
   return <div className="machine-row flex items-start gap-3 px-5 py-3.5" data-machine={machine.environmentId} data-machine-status={machine.status}>
     <span className="mt-0.5 grid size-8 flex-none place-items-center rounded-[10px] border border-line text-muted"><Icon size={16} /></span>
@@ -103,11 +106,11 @@ function MachineRow({ machine }: { machine: Machine }) {
       <div className="flex flex-wrap items-center gap-2 text-[14.5px]">
         <span className="font-medium">{machine.label}</span>
         <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px]", machine.status === "online" ? "bg-success/15 text-success" : machine.status === "asleep" ? "bg-attention/15 text-attention" : "bg-danger/15 text-danger")}>
-          <span aria-hidden="true" className={clsx("size-1.5 rounded-full", machineDot(machine.status))} />{MACHINE_STATUS[machine.status]}
+          <span aria-hidden="true" className={clsx("size-1.5 rounded-full", machineDot(machine.status))} />{m(MACHINE_STATUS[machine.status])}
         </span>
       </div>
       <div className="mt-0.5 text-[12.5px] text-muted">{details}</div>
-      <div className="mt-0.5 text-[12px] text-muted">{ROUTE[machine.route]}</div>
+      <div className="mt-0.5 text-[12px] text-muted">{m(ROUTE[machine.route])}</div>
     </div>
     {!machine.local && <PairRow machine={machine} />}
   </div>;
@@ -120,15 +123,15 @@ export function MachinesPane({ save }: { save: (patch: { codingWork: CodingWork 
   useEffect(() => { void loadMachines(true).then((result) => setState({ loading: false, linksSupported: result?.linksSupported ?? false })); }, []);
   const list = machines ?? [];
   return <>
-    <p className="mb-4 text-[13px] text-muted">The computers your T3 Code links. Threads your Bots start on them open here, and Bots hear from Threebot when one goes offline mid-work.</p>
-    {!state.loading && !state.linksSupported && <div role="note" className="mb-4 rounded-xl bg-active p-3.5 text-[13px] text-muted">This T3 Code doesn't share its linked machines (it needs T3 Code 0.1.9 or later). Machines in T3_ENVIRONMENTS_FILE still work.</div>}
-    <Group title="Machines">
+    <p className="mb-4 text-[13px] text-muted">{m(msg("The computers your T3 Code links. Threads your Bots start on them open here, and Bots hear from Threebot when one goes offline mid-work."))}</p>
+    {!state.loading && !state.linksSupported && <div role="note" className="mb-4 rounded-xl bg-active p-3.5 text-[13px] text-muted">{m(msg("This T3 Code doesn't share its linked machines (it needs T3 Code 0.1.9 or later). Machines in T3_ENVIRONMENTS_FILE still work."))}</div>}
+    <Group title={m(msg("Machines"))}>
       {machines === null ? <div role="status" className="grid h-20 place-items-center"><Spinner /></div> : list.map((machine) => <MachineRow key={machine.environmentId} machine={machine} />)}
-      {machines !== null && list.length === 1 && <div className="px-5 py-3.5 text-[12.5px] text-muted">No other machines yet. Link one in T3 Code (Settings → Connections → Linked environments) and it shows up here.</div>}
+      {machines !== null && list.length === 1 && <div className="px-5 py-3.5 text-[12.5px] text-muted">{m(msg("No other machines yet. Link one in T3 Code (Settings → Connections → Linked environments) and it shows up here."))}</div>}
     </Group>
-    <Group title="Where coding work runs">
+    <Group title={m(msg("Where coding work runs"))}>
       <CodingWorkRows inSettings value={settings?.codingWork ?? null} machines={list} onChange={(codingWork) => void save({ codingWork })} />
     </Group>
-    <p className="text-[12.5px] text-muted">Each Bot can choose differently in its details. To pair, make a one-time code on the other machine (T3 Code → Settings → Connections, or <code>t3 auth pairing create</code>) and enter it here.</p>
+    <p className="text-[12.5px] text-muted">{m(msg("Each Bot can choose differently in its details. To pair, make a one-time code on the other machine (T3 Code → Settings → Connections, or {command}) and enter it here.", { command: "t3 auth pairing create" }))}</p>
   </>;
 }

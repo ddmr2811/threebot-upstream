@@ -10,11 +10,15 @@ import { agentStatus, localAncestors, sameTaskBot, subagentStatus, subagentTarge
 import type { Bot, TurnItem } from "../lib/types";
 import { useWorkCommand } from "../lib/runtimeApi";
 import { WorkFeedback } from "./QueuedWork";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
+import { useI18n } from "../i18n/runtime";
 
 // Claude's placeholder when a subagent's report went to the parent as a message. Not a result.
 const HANDBACK_NOTE = /^This agent's report was delivered to you as a message\b/;
 
 export const SubagentRow = memo(function SubagentRow({ bot, parentThreadId, item }: { bot: Bot; parentThreadId: string; item: TurnItem }) {
+  useI18n();
   const update = useApp((s) => s.threadData[parentThreadId]?.subagents?.[item.subagentId]);
   const agent = update && update.updatedAt >= item.updatedAt ? { ...item, ...update } : item;
   const target = subagentTarget(agent);
@@ -32,9 +36,9 @@ export const SubagentRow = memo(function SubagentRow({ bot, parentThreadId, item
   const cancellable = !archived && ["pending", "running", "waiting"].includes(status) && stopTarget !== null;
   const result = typeof agent.result === "string" && agent.result && !HANDBACK_NOTE.test(agent.result) ? agent.result : undefined;
   const description = typeof agent.progress === "string" && ["pending", "running", "waiting"].includes(status) ? agent.progress : result;
-  return <div><ThreadRow bot={bot} target={target} shape={identity.shape} color={identity.color} title={agent.title || childTitle || "Subagent"} status={status} description={description} />
-    {cancellable && stopTarget && <div className="px-3 pb-1.5 text-[12px] text-muted"><button disabled={action.disabled} onClick={() => void action.send({ type: "subagent.stop", threadId: parentThreadId, ...stopTarget })}>Stop task</button></div>}
-    {!target && result && <details className="px-3 pb-1.5 text-[12px] text-muted"><summary>Task result</summary><p className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{result}</p></details>}
+  return <div><ThreadRow bot={bot} target={target} shape={identity.shape} color={identity.color} title={agent.title || childTitle || m(msg("Subagent"))} status={status} description={description} />
+    {cancellable && stopTarget && <div className="px-3 pb-1.5 text-[12px] text-muted"><button disabled={action.disabled} onClick={() => void action.send({ type: "subagent.stop", threadId: parentThreadId, ...stopTarget })}>{m(msg("Stop task"))}</button></div>}
+    {!target && result && <details className="px-3 pb-1.5 text-[12px] text-muted"><summary>{m(msg("Task result"))}</summary><p className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{result}</p></details>}
     <div className="px-3 pb-1"><WorkFeedback action={action} /></div>
   </div>;
 }, (previous, next) => previous.item === next.item && previous.parentThreadId === next.parentThreadId && sameTaskBot(previous.bot, next.bot));
@@ -79,8 +83,8 @@ export function ThreadFamily({ bot, threadId }: { bot: Bot; threadId: string }) 
   const rows = parents.map((t) => ({ thread: t, relation: "Parent" }));
   if (bot.mainThreadId && threadId !== bot.mainThreadId && !parentIds.has(bot.mainThreadId) && threads[bot.mainThreadId]) rows.unshift({ thread: threads[bot.mainThreadId], relation: "Bot" });
   if (current) rows.push({ thread: current, relation: "Current" });
-  return <section aria-label="Thread lineage" className="mb-5">
-    <h3 className="mb-2 px-1 text-[12.5px] text-muted">Lineage</h3>
+  return <section aria-label={m(msg("Thread lineage"))} className="mb-5">
+    <h3 className="mb-2 px-1 text-[12.5px] text-muted">{m(msg("Lineage"))}</h3>
     <div className="overflow-hidden rounded-2xl bg-card p-1">
       {rows.map(({ thread, relation }) => {
         const identity = threadIdentity(bot, thread.id, threads);
@@ -88,7 +92,7 @@ export function ThreadFamily({ bot, threadId }: { bot: Bot; threadId: string }) 
           <ThreadRow bot={bot} target={{ kind: "local", threadId: thread.id }} {...identity} title={identity.name} status={botThreadStatus(bot, thread.id)} current={thread.id === threadId} />
         </div>;
       })}
-      {(items.length > 0 || descendants.length > 0) && <div className="px-3 pt-3 pb-1 text-[12px] text-muted">Subagents</div>}
+      {(items.length > 0 || descendants.length > 0) && <div className="px-3 pt-3 pb-1 text-[12px] text-muted">{m(msg("Subagents"))}</div>}
       {items.map((item) => <SubagentRow key={item.id} bot={bot} parentThreadId={threadId} item={item} />)}
       {descendants.filter((t) => !represented.has(t.id)).map((t) => {
         const identity = threadIdentity(bot, t.id, threads);

@@ -7,6 +7,8 @@ import { openDialog, toast, useApp } from "../store";
 import { registerBackGuard } from "../lib/backGuard";
 import { INSTRUCTIONS_EXAMPLE, instructionsApi, type InstructionFile } from "../lib/instructions";
 import type { Bot } from "../lib/types";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // While no one is editing, the tab picks up the Bot's own edits on this beat.
 const REFRESH_MS = 5_000;
@@ -52,7 +54,7 @@ export function InstructionsTab({ bot }: { bot: Bot }) {
         setBase(next.revision);
       }
     } catch (cause) {
-      if (!quiet && shownSlug.current === slug) setError(cause instanceof Error ? cause.message : "Couldn't load instructions");
+      if (!quiet && shownSlug.current === slug) setError(cause instanceof Error ? cause.message : m(msg("Couldn't load instructions")));
     }
   }, [bot.slug]);
 
@@ -133,7 +135,7 @@ export function InstructionsTab({ bot }: { bot: Bot }) {
       }
       toast(result.message);
     } catch (cause) {
-      if (shownSlug.current === slug && id === requestId.current) toast(cause instanceof Error ? cause.message : "Couldn't save instructions");
+      if (shownSlug.current === slug && id === requestId.current) toast(cause instanceof Error ? cause.message : m(msg("Couldn't save instructions")));
     } finally {
       if (id === requestId.current) setSaving(false);
     }
@@ -148,7 +150,7 @@ export function InstructionsTab({ bot }: { bot: Bot }) {
   };
 
   if (!file && !error) return <div className="grid h-32 place-items-center text-muted"><Spinner /></div>;
-  if (!file) return <div role="alert" className="rounded-xl border border-line p-3 text-[13px] text-danger">Couldn't load instructions: {error} <button className="ml-2 underline" onClick={() => void load()}>Retry</button></div>;
+  if (!file) return <div role="alert" className="rounded-xl border border-line p-3 text-[13px] text-danger">{m(msg("Couldn't load instructions: {error}", { error }))} <button className="ml-2 underline" onClick={() => void load()}>{m(msg("Retry"))}</button></div>;
 
   const bytes = new TextEncoder().encode(draft).length;
   const totalBytes = Math.max(0, file.totalBytes - file.bytes + bytes);
@@ -158,9 +160,9 @@ export function InstructionsTab({ bot }: { bot: Bot }) {
   const overWarn = totalBytes > file.warnAt;
   const unchanged = draft === file.text && !conflict;
   const lengthError = tooManyChars
-    ? `Too long. Shorten it to ${file.maxChars.toLocaleString()} characters or fewer.`
+    ? m(msg("Too long. Shorten it to {max} characters or fewer.", { max: file.maxChars.toLocaleString() }))
     : tooManyBytes
-      ? `The file would be ${formatBytes(totalBytes)}; the limit is ${formatBytes(file.maxTotalBytes)}.`
+      ? m(msg("The file would be {size}; the limit is {max}.", { size: formatBytes(totalBytes), max: formatBytes(file.maxTotalBytes) }))
       : "";
   const hasInstructions = file.text.trim().length > 0;
 
@@ -168,34 +170,34 @@ export function InstructionsTab({ bot }: { bot: Bot }) {
     <>
       <div className="instructions-pane">
         <div className="mb-1 flex items-center gap-2">
-          <h2 className="pane-title instructions-title text-[18px] font-medium">Instructions</h2>
+          <h2 className="pane-title instructions-title text-[18px] font-medium">{m(msg("Instructions"))}</h2>
           <Pill variant="soft" className="instructions-edit-button ml-auto" onClick={start}>
-            <Pencil size={13} /> {hasInstructions ? "Edit" : "Write"}
+            <Pencil size={13} /> {hasInstructions ? m(msg("Edit")) : m(msg("Write"))}
           </Pill>
-          <Pill variant="soft" className="instructions-refresh h-8" onClick={() => void load()} aria-label="Refresh instructions" title="Refresh"><RefreshCw size={13} /></Pill>
+          <Pill variant="soft" className="instructions-refresh h-8" onClick={() => void load()} aria-label={m(msg("Refresh instructions"))} title={m(msg("Refresh"))}><RefreshCw size={13} /></Pill>
         </div>
-        <p className="instructions-intro mb-4 text-[12.5px] leading-relaxed text-muted">How {bot.name} should work, in your words. Every new session reads this.</p>
+        <p className="instructions-intro mb-4 text-[12.5px] leading-relaxed text-muted">{m(msg("How {bot} should work, in your words. Every new session reads this.", { bot: bot.name }))}</p>
 
-        <section className="instructions-section" aria-label="Standing instructions">
+        <section className="instructions-section" aria-label={m(msg("Standing instructions"))}>
 
-          {error && <div role="alert" className="mb-3 rounded-xl border border-line p-3 text-[13px] text-danger">Couldn't refresh instructions: {error} <button className="ml-2 underline" onClick={() => void load()}>Retry</button></div>}
+          {error && <div role="alert" className="mb-3 rounded-xl border border-line p-3 text-[13px] text-danger">{m(msg("Couldn't refresh instructions: {error}", { error }))} <button className="ml-2 underline" onClick={() => void load()}>{m(msg("Retry"))}</button></div>}
 
           {hasInstructions ? (
             <div className="instructions-preview memory-view md rounded-xl border border-line bg-card px-3.5 py-3 text-[13.5px] leading-[21px] break-words"><RichMarkdown>{file.text}</RichMarkdown></div>
           ) : (
             <div className="instructions-empty rounded-xl border border-dashed border-line px-4 py-4 text-[13px] leading-relaxed text-muted">
-              <p className="text-fg">No instructions yet.</p>
-              <p className="mt-1 mb-3">Say what {bot.name} is for, what it shouldn't do, and how it talks. For example:</p>
+              <p className="text-fg">{m(msg("No instructions yet."))}</p>
+              <p className="mt-1 mb-3">{m(msg("Say what {bot} is for, what it shouldn't do, and how it talks. For example:", { bot: bot.name }))}</p>
               <pre className="instructions-example whitespace-pre-wrap font-mono text-[12.5px] leading-[19px] text-muted">{INSTRUCTIONS_EXAMPLE}</pre>
             </div>
           )}
 
           <p className="instructions-section-meta mt-2">{file.path} · {words(file.text).toLocaleString()} words</p>
-          {saved && <p role="status" className="instructions-saved mt-2 text-[12px] text-muted">Saved. The next session will read it.</p>}
+          {saved && <p role="status" className="instructions-saved mt-2 text-[12px] text-muted">{m(msg("Saved. The next session will read it."))}</p>}
         </section>
 
         <p className="instructions-how text-[12px] leading-relaxed text-muted">
-          This adds to what Threebot already tells every Bot. It can't turn off the Vault or the rules in <button type="button" className="text-fg underline underline-offset-2" onClick={() => { useApp.setState({ settingsPane: "permissions" }); openDialog("settings"); }}>Settings › Permissions</button>. To apply a change in the current chat, send <span className="font-mono">/clear</span>. No passwords or keys here; use the Vault.
+          {m(msg("This adds to what Threebot already tells every Bot. It can't turn off the Vault or the rules in"))} <button type="button" className="text-fg underline underline-offset-2" onClick={() => { useApp.setState({ settingsPane: "permissions" }); openDialog("settings"); }}>{m(msg("Settings › Permissions"))}</button>. {m(msg("To apply a change in the current chat, send"))} <span className="font-mono">/clear</span>. No passwords or keys here; use the Vault.
         </p>
       </div>
 

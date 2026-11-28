@@ -9,6 +9,8 @@ import { workspaceFileKind } from "../lib/workspaceLinks";
 import { WorkspaceResourceViewer } from "./WorkspaceResource";
 import { useOpenImage } from "./ImageViewer";
 import { Spinner } from "./ui";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type FileKind = ReturnType<typeof workspaceFileKind>;
 type ChatAttachment = { id: string; name: string; type: "image" | "file"; fileKind: FileKind; mimeType: string | null; sizeBytes: number | null; previewUrl?: string };
@@ -34,14 +36,14 @@ const MIME_FORMATS = new Map<string, { label: string; kind: FileKind }>([
 function presentation(attachment: ChatAttachment) {
   const extension = /^(.+)\.([a-z\d]{1,12})$/i.exec(attachment.name);
   const format = MIME_FORMATS.get(attachment.mimeType ?? "");
-  const label = extension ? fileTypeLabel(attachment.name) : format?.label ?? (attachment.type === "image" ? "Image" : "File");
+  const label = extension ? fileTypeLabel(attachment.name) : format?.label ?? (attachment.type === "image" ? m(msg("Image")) : m(msg("File")));
   return { name: attachment.name, detail: formatSize(attachment.sizeBytes) ?? label };
 }
 
 function attachmentsFrom(values: unknown[]): ChatAttachment[] {
   return values.flatMap((value): ChatAttachment[] => {
     if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "string" || !value.id.trim() || value.id.length > 256) return [];
-    const name = "name" in value && typeof value.name === "string" && value.name.trim().length ? value.name : "Attachment";
+    const name = "name" in value && typeof value.name === "string" && value.name.trim().length ? value.name : m(msg("Attachment"));
     const mime = "mimeType" in value && typeof value.mimeType === "string" && value.mimeType.length <= 256 ? value.mimeType.split(";", 1)[0].trim().toLowerCase() : "";
     const mimeType = /^[a-z\d!#$&^_.+-]+\/[a-z\d!#$&^_.+-]+$/.test(mime) ? mime : null;
     const fileKind = MIME_FORMATS.get(mimeType ?? "")?.kind ?? ("type" in value && value.type === "image" ? "image" : workspaceFileKind(name));
@@ -111,23 +113,23 @@ function Attachment({ attachment, onOpen, owner }: { attachment: ChatAttachment;
   const { name, detail } = presentation(attachment);
   return <div className="min-w-0 max-w-full">
     {image ? <div className="chat-attachment group relative flex min-w-0 max-w-full items-center gap-1 rounded-2xl">
-      <button type="button" ref={ref} onClick={open} aria-label={`Open ${attachment.name}`} title={attachment.name} className="min-w-0 overflow-hidden rounded-2xl text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
+      <button type="button" ref={ref} onClick={open} aria-label={m(msg("Open {name}", { name: attachment.name }))} title={attachment.name} className="min-w-0 overflow-hidden rounded-2xl text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
         <img src={thumbnail} alt={attachment.name} onError={() => setThumbnail(null)} className="chat-attachment-image max-h-56 max-w-[260px] rounded-2xl border border-line object-cover" />
       </button>
-      <button type="button" onClick={download} disabled={downloadState === "preparing"} aria-label={`Download ${attachment.name}`} title={`Download ${attachment.name}`}
+      <button type="button" onClick={download} disabled={downloadState === "preparing"} aria-label={m(msg("Download {name}", { name: attachment.name }))} title={m(msg("Download {name}", { name: attachment.name }))}
         className="absolute right-1 bottom-1 grid size-9 shrink-0 place-items-center rounded-full border border-line bg-elevated/90 text-muted hover:bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
         {downloadState === "preparing" ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin" /> : <Download size={15} aria-hidden="true" />}
       </button>
     </div>
       : <FileCard name={name} detail={detail} kind={fileGlyphKind(attachment.name)} onOpen={attachment.fileKind === "image" ? open : onOpen} buttonRef={ref}>
-        <button type="button" onClick={download} disabled={downloadState === "preparing"} aria-label={`Download ${attachment.name}`} title={`Download ${attachment.name}`}
+        <button type="button" onClick={download} disabled={downloadState === "preparing"} aria-label={m(msg("Download {name}", { name: attachment.name }))} title={m(msg("Download {name}", { name: attachment.name }))}
           className="grid size-[18px] place-items-center rounded-full text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
           {downloadState === "preparing" ? <LoaderCircle size={18} aria-hidden="true" className="animate-spin" /> : <CloudDownload size={18} aria-hidden="true" />}
         </button>
       </FileCard>}
-    {downloadState === "error" && <p role="alert" className="px-2 pt-1 text-[12px] text-muted">Couldn't download. Try again.</p>}
+    {downloadState === "error" && <p role="alert" className="px-2 pt-1 text-[12px] text-muted">{m(msg("Couldn't download. Try again."))}</p>}
     {viewer}
-    <span role="status" className="sr-only">{downloadState === "started" ? "Download started." : downloadState === "preparing" ? "Preparing download…" : ""}</span>
+    <span role="status" className="sr-only">{downloadState === "started" ? m(msg("Download started.")) : downloadState === "preparing" ? m(msg("Preparing download…")) : ""}</span>
   </div>;
 }
 
@@ -158,7 +160,7 @@ export function PendingAttachments({ items, onRemove }: {
               <Spinner />
             </span>
           )}
-          <button onClick={() => onRemove(a.id)} className="composer-remove-attachment absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-pill text-pill-fg" aria-label={`Remove ${a.name}`} title={`Remove ${a.name}`}>
+          <button onClick={() => onRemove(a.id)} className="composer-remove-attachment absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-pill text-pill-fg" aria-label={m(msg("Remove {name}", { name: a.name }))} title={m(msg("Remove {name}", { name: a.name }))}>
             <X size={11} />
           </button>
         </div>

@@ -11,6 +11,8 @@ import { refreshBots, refreshRoutineAlerts, subscribeTasks } from "./botsSlice";
 import { hydrateRooms, loadRoom, loadRooms, selectRoom } from "./roomsSlice";
 import { flushCache, flushPendingOutbox, loadArchivedThreads, resubscribeThreads, subscribeShell } from "./threadsSlice";
 import { openBotMap, openWork } from "./uiSlice";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 let booted = false;
 let runtimeStarted = false;
@@ -159,14 +161,14 @@ function startRuntime() {
       live = true;
       failures = 0;
       set({ connection, offline: false });
-      if (storeShared.copied && was) announce("Connected");
+      if (storeShared.copied && was) announce(m(msg("Connected")));
       return;
     }
     if (connection !== "closed") return set({ connection });
     failures++;
     const known = navigator.onLine === false || live;
     const offlineNow = known || get().offline || (storeShared.copied && failures >= 2);
-    if (offlineNow && !get().offline) announce(navigator.onLine === false ? "Offline. Showing saved copies." : "Disconnected. Showing saved copies.");
+    if (offlineNow && !get().offline) announce(navigator.onLine === false ? m(msg("Offline. Showing saved copies.")) : m(msg("Disconnected. Showing saved copies.")));
     set({ connection, offline: offlineNow });
   });
   t3.onReconnect(() => {
@@ -191,7 +193,7 @@ function startRuntime() {
   window.addEventListener("online", () => {
     if (get().offline && get().connection === "open") {
       set({ offline: false });
-      announce("Connected");
+      announce(m(msg("Connected")));
     }
     wake();
     void refreshBots();
@@ -208,7 +210,7 @@ function startRuntime() {
     (forgetListener as BroadcastChannel & { unref?: () => void }).unref?.();
   } catch { /* a single tab is all there is */ }
   window.addEventListener("offline", () => {
-    if (!get().offline) announce(storeShared.copied ? "Offline. Showing saved copies." : "Offline.");
+    if (!get().offline) announce(storeShared.copied ? m(msg("Offline. Showing saved copies.")) : m(msg("Offline.")));
     set({ offline: true });
   });
   // Event-driven updates via /api/events SSE (replaces 5s bot poll, 2s room poll, and 60s machine poll).

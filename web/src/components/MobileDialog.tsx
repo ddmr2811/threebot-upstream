@@ -5,6 +5,8 @@ import { openDialog, useApp } from "../store";
 import { QrCode } from "./QrCode";
 import { Address } from "./RemoteAccess";
 import { Modal, Pill, Spinner } from "./ui";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 /** Opens Settings › Remote access in place of this dialog. */
 function openRemoteAccess() {
@@ -35,28 +37,28 @@ function Option({ title, badge, text, items }: { title: string; badge?: string; 
 function LinkView({ link }: { link: MobileLink }) {
   if (link.kind === "none") return <>
     <div className="min-h-0 overflow-y-auto p-4">
-      <p className="text-[13px] leading-5 text-muted">Your phone needs a way to reach this computer. Pick one.</p>
+      <p className="text-[13px] leading-5 text-muted">{m(msg("Your phone needs a way to reach this computer. Pick one."))}</p>
       <div className="mt-3 space-y-3">
-        <Option title="Tailscale" badge="Recommended" text="Private and fixed link, free for personal use."
-          items={["Install Tailscale on this computer and your phone, same account.", "In the Tailscale admin, turn on HTTPS certificates.", "Turn on Tailscale in Remote access."]} />
-        <Option title="Cloudflare link" text="No account needed. Public link behind your Threebot password; it changes on every restart."
-          items={["Set a password in Remote access.", "Turn on Cloudflare link."]} />
+        <Option title={m(msg("Tailscale"))} badge={m(msg("Recommended"))} text={m(msg("Private and fixed link, free for personal use."))}
+          items={[m(msg("Install Tailscale on this computer and your phone, same account.")), m(msg("In the Tailscale admin, turn on HTTPS certificates.")), m(msg("Turn on Tailscale in Remote access."))]} />
+        <Option title={m(msg("Cloudflare link"))} text={m(msg("No account needed. Public link behind your Threebot password; it changes on every restart."))}
+          items={[m(msg("Set a password in Remote access.")), m(msg("Turn on Cloudflare link."))]} />
       </div>
     </div>
     <div className="shrink-0 border-t border-line p-3">
-      <Pill className="h-10 w-full" onClick={openRemoteAccess}>Open Remote access</Pill>
+      <Pill className="h-10 w-full" onClick={openRemoteAccess}>{m(msg("Open Remote access"))}</Pill>
     </div>
   </>;
   return <div className="min-h-0 overflow-y-auto p-4">
-    <p className="mb-4 text-[13px] leading-5 text-muted">Scan with your phone's camera.</p>
+    <p className="mb-4 text-[13px] leading-5 text-muted">{m(msg("Scan with your phone's camera."))}</p>
     <div className="flex flex-col items-center gap-2"><QrCode url={link.url} className="size-[184px]" /><Address url={link.url} /></div>
     {link.kind === "tailscale" ? <>
-      <div className="mt-4"><Steps items={["Install Tailscale on your phone and sign in with the same account.", "Scan the code and open the link.", "Add it to your Home Screen from the browser's Share or ⋮ menu, so it opens like an app."]} /></div>
-      <p className="mt-4 text-[12.5px] leading-5 text-muted">Private: only you can open it, from devices on your tailnet. Works while this computer is awake.</p>
-      <p className="mt-2 text-[12.5px] text-muted">Can't use Tailscale on this phone? <button type="button" onClick={openRemoteAccess} className="text-accent underline-offset-2 hover:underline">Use a Cloudflare link instead</button></p>
+      <div className="mt-4"><Steps items={[m(msg("Install Tailscale on your phone and sign in with the same account.")), m(msg("Scan the code and open the link.")), m(msg("Add it to your Home Screen from the browser's Share or ⋮ menu, so it opens like an app."))]} /></div>
+      <p className="mt-4 text-[12.5px] leading-5 text-muted">{m(msg("Private: only you can open it, from devices on your tailnet. Works while this computer is awake."))}</p>
+      <p className="mt-2 text-[12.5px] text-muted">{m(msg("Can't use Tailscale on this phone?"))} <button type="button" onClick={openRemoteAccess} className="text-accent underline-offset-2 hover:underline">{m(msg("Use a Cloudflare link instead"))}</button></p>
     </> : <>
-      <div className="mt-4"><Steps items={["Scan the code and sign in with your Threebot password.", "Add it to your Home Screen from the browser's Share or ⋮ menu."]} /></div>
-      <p className="mt-4 text-[12.5px] leading-5 text-muted">Public link: anyone who has it sees the sign-in page. It changes each time Threebot restarts, so scan again then. For a fixed private link, set up Tailscale.</p>
+      <div className="mt-4"><Steps items={[m(msg("Scan the code and sign in with your Threebot password.")), m(msg("Add it to your Home Screen from the browser's Share or ⋮ menu."))]} /></div>
+      <p className="mt-4 text-[12.5px] leading-5 text-muted">{m(msg("Public link: anyone who has it sees the sign-in page. It changes each time Threebot restarts, so scan again then. For a fixed private link, set up Tailscale."))}</p>
     </>}
   </div>;
 }
@@ -67,17 +69,17 @@ export function MobileDialog() {
   const [error, setError] = useState("");
   const load = async () => {
     try { setState(await api.access()); setError(""); }
-    catch (e) { setError(e instanceof Error ? e.message : "Something went wrong"); }
+    catch (e) { setError(e instanceof Error ? e.message : m(msg("Something went wrong"))); }
   };
   useEffect(() => { void load(); }, []);
 
-  return <Modal title="Get Threebot for mobile" onClose={() => openDialog(null)} className="w-[420px] max-w-full">
+  return <Modal title={m(msg("Get Threebot for mobile"))} onClose={() => openDialog(null)} className="w-[420px] max-w-full">
     {!state
       ? <div className="min-h-0 overflow-y-auto p-4">
         {error
           ? <div className="flex flex-col items-center gap-3 py-6 text-center">
             <p role="alert" className="text-[13px] text-danger">{error}</p>
-            <Pill onClick={() => void load()}>Retry</Pill>
+            <Pill onClick={() => void load()}>{m(msg("Retry"))}</Pill>
           </div>
           : <div role="status" className="grid h-24 place-items-center"><Spinner size={18} /></div>}
       </div>

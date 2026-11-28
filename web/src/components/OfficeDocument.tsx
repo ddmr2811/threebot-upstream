@@ -1,6 +1,8 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { DocBlock, DocParagraph, DocRun, DocumentData, Workbook } from "../lib/office";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Parsed = { kind: "sheet"; workbook: Workbook } | { kind: "doc"; document: DocumentData } | { kind: "refused"; message: string };
 
@@ -36,7 +38,7 @@ export default function OfficeDocument({ data, kind, onError, onRows }: { data: 
     }).catch((error: unknown) => { if (live) onError(error); });
     return () => { live = false; };
   }, [data, kind]);
-  if (!parsed) return <p role="status" className="p-6 text-center text-[14px] text-muted">Loading file…</p>;
+  if (!parsed) return <p role="status" className="p-6 text-center text-[14px] text-muted">{m(msg("Loading file…"))}</p>;
   if (parsed.kind === "refused") return <p role="alert" className="p-6 text-center text-[14px] text-muted">{parsed.message}</p>;
   return parsed.kind === "sheet" ? <SheetView workbook={parsed.workbook} onRows={onRows} /> : <DocumentView document={parsed.document} />;
 }
@@ -72,7 +74,7 @@ function SheetView({ workbook, onRows }: { workbook: Workbook; onRows?: (count: 
   const [hintCollapsed, setHintCollapsed] = useState(readHintCollapsed);
   const sheet = workbook.sheets[index];
   useEffect(() => { onRows?.(sheet?.rows.length ?? 0, !!sheet?.truncatedRows); }, [sheet, onRows]);
-  if (!sheet) return <p className="p-6 text-center text-[14px] text-muted">This workbook has no sheets to show.</p>;
+  if (!sheet) return <p className="p-6 text-center text-[14px] text-muted">{m(msg("This workbook has no sheets to show."))}</p>;
   const columns = Array.from({ length: sheet.columns }, (_, column) => columnName(column));
   const note = [sheet.truncatedRows && "the first 1,000 rows", sheet.truncatedColumns && "the first 100 columns"].filter(Boolean).join(" and ");
   const inSelection = (row: number, column: number) => {
@@ -117,22 +119,22 @@ function SheetView({ workbook, onRows }: { workbook: Workbook; onRows?: (count: 
   };
   return <div className="office-sheet">
     <div className="office-hint">
-      {!hintCollapsed && <span className="min-w-0">Click a cell to select it. Move with the arrow keys, extend with Shift, copy with {copyKeyLabel()}.</span>}
-      <button type="button" aria-expanded={!hintCollapsed} aria-label={hintCollapsed ? "Show selection help" : "Hide selection help"}
+      {!hintCollapsed && <span className="min-w-0">{m(msg("Click a cell to select it. Move with the arrow keys, extend with Shift, copy with {keys}.", { keys: copyKeyLabel() }))}</span>}
+      <button type="button" aria-expanded={!hintCollapsed} aria-label={hintCollapsed ? m(msg("Show selection help")) : m(msg("Hide selection help"))}
         onClick={() => { setHintCollapsed(!hintCollapsed); storeHintCollapsed(!hintCollapsed); }}>
         {hintCollapsed ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
       </button>
     </div>
-    <div role="tablist" aria-label="Sheets" className="office-sheet-tabs scroll-thin">
+    <div role="tablist" aria-label={m(msg("Sheets"))} className="office-sheet-tabs scroll-thin">
       {workbook.sheets.map((item, i) => <button key={i} type="button" role="tab" aria-selected={i === index} onClick={() => { setIndex(i); setSelection(null); }}>{item.name}</button>)}
     </div>
     <div className="office-grid scroll-thin">
       {sheet.rows.length ? <table role="grid" tabIndex={0} aria-label={sheet.name} onKeyDown={onKeyDown}>
         <thead><tr><th aria-hidden="true" />{columns.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
         <tbody>{sheet.rows.map((row, r) => <tr key={r}><th scope="row">{r + 1}</th>{columns.map((name, c) => <td key={name} role="gridcell" aria-selected={inSelection(r, c)} onClick={(event) => { select(r, c, event.shiftKey); event.currentTarget.closest("table")?.focus({ preventScroll: true }); }}>{row[c] ?? ""}</td>)}</tr>)}</tbody>
-      </table> : !note && <p className="p-6 text-center text-[14px] text-muted">This sheet is empty.</p>}
+      </table> : !note && <p className="p-6 text-center text-[14px] text-muted">{m(msg("This sheet is empty."))}</p>}
     </div>
-    {note && <p role="status" className="office-note">Showing {note}. Open the original file for the rest.</p>}
+    {note && <p role="status" className="office-note">{m(msg("Showing {part}. Open the original file for the rest.", { part: note }))}</p>}
   </div>;
 }
 

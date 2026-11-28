@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent as 
 import { Camera, Folder, Image as ImageIcon, Plus } from "lucide-react";
 import { takeAttachmentFiles } from "../lib/chatBehavior";
 import { IconButton } from "./ui";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 /** One extra line in the composer's menu: a side chat, a fresh session, starting a room over. */
 export type ComposerAction = {
@@ -82,7 +84,7 @@ export function ComposerActions({ mobile, onFiles, actions = [], triggerRef, res
   const pick = (action: ComposerAction) => { close(); action.onSelect(); };
   return (
     <div className="relative shrink-0">
-      <IconButton ref={trigger} onClick={() => setOpen((current) => !current)} className="size-9 bg-hover" aria-label="Composer actions" aria-haspopup="menu" aria-expanded={open}>
+      <IconButton ref={trigger} onClick={() => setOpen((current) => !current)} className="composer-actions size-9 bg-hover" aria-label={m(msg("Composer actions"))} aria-haspopup="menu" aria-expanded={open}>
         <Plus size={18} />
       </IconButton>
       {open && (
@@ -91,19 +93,19 @@ export function ComposerActions({ mobile, onFiles, actions = [], triggerRef, res
           <div
             ref={menu}
             role="menu"
-            aria-label="Composer actions"
+            aria-label={m(msg("Composer actions"))}
             onKeyDown={onKeyDown}
             className="chat-attachment-menu pop-in absolute bottom-11 left-0 z-50 w-[200px] max-w-[calc(100vw-3rem)] rounded-xl border border-line bg-elevated p-1 shadow-[var(--shadow-pop)]"
           >
             <button role="menuitem" tabIndex={-1} onClick={() => choose(fileInput.current)} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] hover:bg-hover">
-              <Folder size={14} /> {mobile ? "Choose File" : "Attach files"}
+              <Folder size={14} /> {mobile ? m(msg("Choose File")) : m(msg("Attach files"))}
             </button>
             {mobile && <>
               <button role="menuitem" tabIndex={-1} onClick={() => choose(cameraInput.current)} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] hover:bg-hover">
-                <Camera size={14} /> Take Photo
+                <Camera size={14} /> {m(msg("Take Photo"))}
               </button>
               <button role="menuitem" tabIndex={-1} onClick={() => choose(libraryInput.current)} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] hover:bg-hover">
-                <ImageIcon size={14} /> Photo or Video
+                <ImageIcon size={14} /> {m(msg("Photo or Video"))}
               </button>
             </>}
             {actions.map((action) => (
@@ -116,10 +118,10 @@ export function ComposerActions({ mobile, onFiles, actions = [], triggerRef, res
       )}
       {/* Keep the inputs mounted while the menu closes so picker results still arrive. */}
       {mobile && <>
-        <input ref={libraryInput} aria-label="Photo library" type="file" accept="image/*,video/*" multiple hidden onChange={(e) => selected(e.currentTarget)} />
-        <input ref={cameraInput} aria-label="Take photo" type="file" accept="image/*" capture="environment" hidden onChange={(e) => selected(e.currentTarget)} />
+        <input ref={libraryInput} aria-label={m(msg("Photo library"))} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => selected(e.currentTarget)} />
+        <input ref={cameraInput} aria-label={m(msg("Take photo"))} type="file" accept="image/*" capture="environment" hidden onChange={(e) => selected(e.currentTarget)} />
       </>}
-      <input ref={fileInput} aria-label="Files" type="file" multiple hidden onChange={(e) => selected(e.currentTarget)} />
+      <input ref={fileInput} aria-label={m(msg("Files"))} type="file" multiple hidden onChange={(e) => selected(e.currentTarget)} />
     </div>
   );
 }

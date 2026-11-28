@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { COLUMN_LIMITS, type Column } from "../lib/layout";
 import { setColumnWidth, useApp } from "../store";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export function ColumnDivider({ column }: { column: Column }) {
   const width = useApp((s) => column === "sidebar" ? s.sidebarWidth : s.detailsWidth);
@@ -14,7 +16,7 @@ export function ColumnDivider({ column }: { column: Column }) {
     setColumnWidth({ column, width: column === "sidebar" ? s.sidebarWidth : s.detailsWidth });
     document.documentElement.classList.remove("resizing-columns");
   };
-  return <div className="column-divider relative z-20 w-0 shrink-0 outline-none" role="separator" tabIndex={0} aria-label={`Resize ${column}`} aria-orientation="vertical" aria-valuemin={limits.min} aria-valuemax={limits.max} aria-valuenow={width}
+  return <div className="column-divider relative z-20 w-0 shrink-0 outline-none" role="separator" tabIndex={0} aria-label={column === "sidebar" ? m(msg("Resize sidebar")) : m(msg("Resize details"))} aria-orientation="vertical" aria-valuemin={limits.min} aria-valuemax={limits.max} aria-valuenow={width}
     onPointerDown={(event) => { if (!event.isPrimary || event.button !== 0) return; event.preventDefault(); start.current = { x: event.clientX, width }; event.currentTarget.setPointerCapture(event.pointerId); document.documentElement.classList.add("resizing-columns"); }}
     onPointerMove={(event) => { if (!start.current) return; setColumnWidth({ column, width: start.current.width + (event.clientX - start.current.x) * (column === "sidebar" ? 1 : -1), persist: false }); }}
     onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}

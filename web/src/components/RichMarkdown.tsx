@@ -10,6 +10,8 @@ import { MarkdownCodeBlock } from "./MarkdownCodeBlock";
 import { MermaidDiagram } from "./MermaidDiagram";
 import "katex/dist/katex.min.css";
 import "./MermaidDiagram.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export type RichMarkdownProps = {
   children: string;
@@ -91,8 +93,8 @@ function RichTable({ children, node: _node, ...props }: ComponentPropsWithoutRef
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter table…"
-          aria-label="Filter table rows"
+          placeholder={m(msg("Filter table…"))}
+          aria-label={m(msg("Filter table rows"))}
           className="w-44 bg-transparent text-[12px] outline-none placeholder:text-faint"
         />
         <span className="text-[11px] text-muted">{visibleRows.length} / {bodyRows.length}</span>

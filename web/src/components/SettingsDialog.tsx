@@ -480,7 +480,7 @@ function NotificationsPane() {
         {status.subscribed && (
           <Row title={m(msg("Test notification"))} desc={m(msg("Check that notifications pop up on this device."))}>
             <Pill variant="soft" disabled={busy || status.permission !== "granted"} aria-describedby={problem ? "push-problem" : undefined} onClick={() => void test()}>
-              Send test
+              {m(msg("Send test"))}
             </Pill>
           </Row>
         )}

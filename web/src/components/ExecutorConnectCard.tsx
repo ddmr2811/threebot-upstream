@@ -3,13 +3,15 @@ import { Check, Plug } from "lucide-react";
 import { AppIcon } from "./AppIcon";
 import { executorApi, executorConnectionConfirmed, type ExecutorApp } from "../lib/executor";
 import { openDialog, useApp } from "../store";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type Summary = { text: string; action: string; confirmed: boolean; app: ExecutorApp | null };
 
 /** Historical cards re-read real state after management closes and on return. */
 export function ExecutorConnectCard({ url, name }: { url: string; name: string }) {
   const dialogOpen = useApp((state) => state.dialog !== null);
-  const [summary, setSummary] = useState<Summary>({ text: "Checking connection…", action: "Open", confirmed: false, app: null });
+  const [summary, setSummary] = useState<Summary>(() => ({ text: m(msg("Checking connection…")), action: m(msg("Open")), confirmed: false, app: null }));
   useEffect(() => {
     if (dialogOpen) return;
     let current: AbortController | null = null;
@@ -22,14 +24,14 @@ export function ExecutorConnectCard({ url, name }: { url: string; name: string }
         if (result.kind === "connection") {
           const app = await executorApi.app(result.connection.appId, request.signal);
           const confirmed = executorConnectionConfirmed(result.connection, app);
-          const text = confirmed ? "Account connected" : result.connection.status === "pending" ? "Sign-in pending" : result.connection.status === "expired" ? "Sign-in expired" : result.connection.status === "cancelled" ? "Sign-in cancelled" : "Check the account link";
-          next = { text, action: confirmed ? "Manage" : result.connection.status === "pending" ? "Continue" : "Open", confirmed, app };
+          const text = confirmed ? m(msg("Account connected")) : result.connection.status === "pending" ? m(msg("Sign-in pending")) : result.connection.status === "expired" ? m(msg("Sign-in expired")) : result.connection.status === "cancelled" ? m(msg("Sign-in cancelled")) : m(msg("Check the account link"));
+          next = { text, action: confirmed ? m(msg("Manage")) : result.connection.status === "pending" ? m(msg("Continue")) : m(msg("Open")), confirmed, app };
         } else if (result.kind === "app") {
           const ready = result.app.status === "connected" || result.app.status === "ready";
-          next = { text: result.app.status === "connected" ? "Account connected" : result.app.status === "ready" ? "App ready" : result.app.status === "unknown" ? "Check connection" : "Sign in to connect it", action: ready ? "Manage" : "Connect", confirmed: ready, app: result.app };
-        } else next = { text: "Manage connected apps", action: "Open", confirmed: false, app: null };
+          next = { text: result.app.status === "connected" ? m(msg("Account connected")) : result.app.status === "ready" ? m(msg("App ready")) : result.app.status === "unknown" ? m(msg("Check connection")) : m(msg("Sign in to connect it")), action: ready ? m(msg("Manage")) : m(msg("Connect")), confirmed: ready, app: result.app };
+        } else next = { text: m(msg("Manage connected apps")), action: m(msg("Open")), confirmed: false, app: null };
         if (!request.signal.aborted) setSummary(next);
-      } catch { if (!request.signal.aborted) setSummary((previous) => ({ text: "Check connection", action: "Open", confirmed: false, app: previous.app })); }
+      } catch { if (!request.signal.aborted) setSummary((previous) => ({ text: m(msg("Check connection")), action: m(msg("Open")), confirmed: false, app: previous.app })); }
     };
     const focus = () => { void refresh(); };
     const visible = () => { if (document.visibilityState === "visible") focus(); };

@@ -112,9 +112,9 @@
     color: var(--fg);
   }
   .bot-modal-dismiss { order: -1; }
-  .bot-modal-header:has(> button[aria-label="Back"]) .bot-modal-dismiss { display: none; }
+  .bot-modal-header:has(> button.bot-modal-back) .bot-modal-dismiss { display: none; }
   .bot-modal-title { font-size: 17px; font-weight: 500; }
-  .bot-modal-header > button[aria-label="Back"] { order: -2; }
+  .bot-modal-header > button.bot-modal-back { order: -2; }
   .settings-modal .settings-content { padding: 8px 16px max(24px, env(safe-area-inset-bottom)); }
   .settings-modal .settings-home { padding-top: 10px; }
   .settings-modal .settings-nav { display: none; }

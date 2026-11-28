@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Search } from "lucide-react";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type EmojiGroup = { name: string; emojis: { emoji: string; name: string; slug: string }[] };
 
@@ -25,15 +27,15 @@ export function EmojiPicker({ onBack, onPick }: { onBack: () => void; onPick: (e
   }, [groups, query]);
   return <div className="emoji-picker">
     <div className="emoji-picker-search">
-      <button type="button" aria-label="Back to actions" onClick={onBack}><ChevronLeft size={26} aria-hidden="true" /></button>
-      <label><Search size={18} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search emoji" aria-label="Search emoji" /></label>
+      <button type="button" aria-label={m(msg("Back to actions"))} onClick={onBack}><ChevronLeft size={26} aria-hidden="true" /></button>
+      <label><Search size={18} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={m(msg("Search emoji"))} aria-label={m(msg("Search emoji"))} /></label>
     </div>
     <div className="emoji-picker-scroll">
-      {groups?.length === 0 && <p role="alert">{navigator.onLine === false ? "Emoji need a connection the first time. Reload once you're back online." : "Couldn't load emoji. Go back and try again."}</p>}
-      {groups && groups.length > 0 && visible.length === 0 && <p>No emoji found</p>}
+      {groups?.length === 0 && <p role="alert">{navigator.onLine === false ? m(msg("Emoji need a connection the first time. Reload once you're back online.")) : m(msg("Couldn't load emoji. Go back and try again."))}</p>}
+      {groups && groups.length > 0 && visible.length === 0 && <p>{m(msg("No emoji found"))}</p>}
       {visible.map((group) => <section key={group.name} aria-label={group.name}>
         <h3>{group.name.replace(" & Emotion", " & People")}</h3>
-        <div>{group.emojis.map((item) => <button key={item.slug} type="button" aria-label={`React with ${item.name}`} onClick={() => onPick(item.emoji)}>{item.emoji}</button>)}</div>
+        <div>{group.emojis.map((item) => <button key={item.slug} type="button" aria-label={m(msg("React with {emoji}", { emoji: item.name }))} onClick={() => onPick(item.emoji)}>{item.emoji}</button>)}</div>
       </section>)}
     </div>
   </div>;

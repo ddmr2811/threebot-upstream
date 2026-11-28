@@ -3,6 +3,7 @@ import { mentionSegments } from "../../../server/mention-rules.mts";
 import { BotMention } from "./BotMention";
 import type { Bot } from "../lib/types";
 import { useApp } from "../store";
+import { useI18n } from "../i18n/runtime";
 
 /**
  * The text of a user's message with `@Bot` mentions drawn as the same chip the rest of the app
@@ -10,6 +11,7 @@ import { useApp } from "../store";
  * keeps its literal formatting and only the mentions are replaced.
  */
 export const UserMessageText = memo(function UserMessageText({ text, muted = false }: { text: string; muted?: boolean }) {
+  useI18n();
   const bots = useApp((s) => s.bots);
   // Only the names matter for parsing, and polling replaces the Bot objects even when the names
   // have not changed, so the key is built from names.

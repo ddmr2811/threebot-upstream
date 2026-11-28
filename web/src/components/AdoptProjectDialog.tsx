@@ -9,6 +9,8 @@ import { api } from "../lib/api";
 import { DEFAULT_AVATAR } from "../lib/character";
 import type { AdoptableProject } from "../lib/types";
 import { mainThreadChoices } from "../lib/adopt";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 
 /** "Make a Bot from a project": pick one of this machine's T3 projects, then name the Bot and pick its main thread. */
@@ -21,24 +23,24 @@ export function AdoptProjectDialog() {
   useEffect(() => {
     let live = true;
     setError("");
-    api.adoptableProjects().then((list) => { if (live) setProjects(list.filter((project) => project.exists)); }, (e) => { if (live) setError(e instanceof Error ? e.message : "Couldn't list your projects."); });
+    api.adoptableProjects().then((list) => { if (live) setProjects(list.filter((project) => project.exists)); }, (e) => { if (live) setError(e instanceof Error ? e.message : m(msg("Couldn't list your projects."))); });
     return () => { live = false; };
   }, [attempt]);
   if (picked) return <AdoptProjectForm project={picked} onBack={() => setPicked(null)} />;
   return (
-    <Modal onClose={close} onBack={() => openDialog("new-bot")} title="From an existing project" className="adopt-sheet w-[480px]">
+    <Modal onClose={close} onBack={() => openDialog("new-bot")} title={m(msg("From an existing project"))} className="adopt-sheet w-[480px]">
       <div className="dialog-body px-4 pt-3 pb-4">
-        <p className="mb-3 text-[13px] text-muted">The Bot works in the project's own folder and keeps its files out of git.</p>
-        {error ? <div role="alert" className="grid gap-3 py-6 text-center text-[13px] text-muted">{error}<div><Pill variant="soft" onClick={() => setAttempt((n) => n + 1)}>Try again</Pill></div></div>
+        <p className="mb-3 text-[13px] text-muted">{m(msg("The Bot works in the project's own folder and keeps its files out of git."))}</p>
+        {error ? <div role="alert" className="grid gap-3 py-6 text-center text-[13px] text-muted">{error}<div><Pill variant="soft" onClick={() => setAttempt((n) => n + 1)}>{m(msg("Try again"))}</Pill></div></div>
           : !projects ? <div role="status" className="grid h-32 place-items-center"><Spinner /></div>
-          : projects.length === 0 ? <p className="py-8 text-center text-[13.5px] text-muted">Every T3 project on this machine is a Bot already.</p>
-          : <ul aria-label="Projects" className="adopt-projects overflow-hidden rounded-2xl border border-line bg-card/50">
+          : projects.length === 0 ? <p className="py-8 text-center text-[13.5px] text-muted">{m(msg("Every T3 project on this machine is a Bot already."))}</p>
+          : <ul aria-label={m(msg("Projects"))} className="adopt-projects overflow-hidden rounded-2xl border border-line bg-card/50">
             {projects.map((project) => (
               <li key={project.id} className="border-b border-line last:border-0">
                 <button onClick={() => setPicked(project)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover">
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-active text-muted">{project.git ? <FolderGit2 size={16} /> : <Folder size={16} />}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px]">{project.title}{project.archived && <span className="ml-2 text-[12px] text-muted">Archived</span>}</span>
+                    <span className="block truncate text-[14px]">{project.title}{project.archived && <span className="ml-2 text-[12px] text-muted">{m(msg("Archived"))}</span>}</span>
                     <span className="block truncate font-mono text-[12px] text-muted" title={project.workspaceRoot}>{project.workspaceRoot}</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-muted" />
@@ -69,7 +71,7 @@ function AdoptProjectForm({ project, onBack }: { project: AdoptableProject; onBa
       if (first) await updateBot(bot.slug, { pinned: true });
       openDialog(null);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't make the Bot");
+      toast(e instanceof Error ? e.message : m(msg("Couldn't make the Bot")));
       setBusy(false);
     }
   };
@@ -84,25 +86,25 @@ function AdoptProjectForm({ project, onBack }: { project: AdoptableProject; onBa
     </li>
   );
   return (
-    <Modal onClose={() => openDialog(null)} onBack={onBack} title="Make a Bot" className="adopt-sheet w-[480px]">
+    <Modal onClose={() => openDialog(null)} onBack={onBack} title={m(msg("Make a Bot"))} className="adopt-sheet w-[480px]">
       <div className="dialog-body px-4 pt-2 pb-4">
         <div className="flex flex-col items-center pt-2">
-          <button type="button" aria-label="Edit Bot avatar" onClick={() => setPicker(true)}><Avatar {...avatar} picture={avatar.avatarImage} definition={avatar.avatarDefinition} size={120} state="idle" /></button>
-          <input aria-label="Name your Bot" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Name your Bot"
+          <button type="button" aria-label={m(msg("Edit Bot avatar"))} onClick={() => setPicker(true)}><Avatar {...avatar} picture={avatar.avatarImage} definition={avatar.avatarDefinition} size={120} state="idle" /></button>
+          <input aria-label={m(msg("Name your Bot"))} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} placeholder={m(msg("Name your Bot"))}
             className="mt-3 h-10 w-full rounded-xl border border-line bg-transparent text-center text-[14px] outline-none placeholder:text-faint focus:border-line-strong" />
           <p className="mt-2 max-w-full truncate font-mono text-[12px] text-muted" title={project.workspaceRoot}>{project.workspaceRoot}</p>
         </div>
-        <div className="mt-4 mb-2 text-[12.5px] text-muted">Main conversation</div>
-        <ul aria-label="Main conversation" className="adopt-threads overflow-hidden rounded-2xl border border-line bg-card/50">
-          {option(null, "Start a new conversation", "A fresh thread in this project", <Plus size={16} />)}
-          {threads.slice(0, 30).map((thread) => option(thread.id, thread.title || "Untitled thread", "Keep this thread and its history", <MessageSquare size={16} />))}
+        <div className="mt-4 mb-2 text-[12.5px] text-muted">{m(msg("Main conversation"))}</div>
+        <ul aria-label={m(msg("Main conversation"))} className="adopt-threads overflow-hidden rounded-2xl border border-line bg-card/50">
+          {option(null, m(msg("Start a new conversation")), m(msg("A fresh thread in this project")), <Plus size={16} />)}
+          {threads.slice(0, 30).map((thread) => option(thread.id, thread.title || m(msg("Untitled thread")), m(msg("Keep this thread and its history")), <MessageSquare size={16} />))}
         </ul>
-        <p className="mt-3 text-[12.5px] text-muted">The project's own threads, files and git history stay as they are. You can turn it back into a plain project any time.</p>
-        <div className="mt-4 text-[12.5px] text-muted">Look</div>
+        <p className="mt-3 text-[12.5px] text-muted">{m(msg("The project's own threads, files and git history stay as they are. You can turn it back into a plain project any time."))}</p>
+        <div className="mt-4 text-[12.5px] text-muted">{m(msg("Look"))}</div>
         <AvatarPicker shape={avatar.shape} color={avatar.color} disabled={busy} onChange={(shape, color) => setAvatar({ ...avatar, shape, color, avatarImage: null, avatarDefinition: shape === avatar.shape ? avatar.avatarDefinition : null })} />
       </div>
       <div className="dialog-footer flex items-center gap-2 border-t border-line px-3 py-3">
-        <Pill onClick={create} disabled={!name.trim() || busy}>{busy && <Spinner />} Make Bot</Pill>
+        <Pill onClick={create} disabled={!name.trim() || busy}>{busy && <Spinner />} {m(msg("Make Bot"))}</Pill>
       </div>
       {picker && <AvatarEditorDialog initial={avatar} onSave={async (draft) => { setAvatar(draft); }} onClose={() => setPicker(false)} />}
     </Modal>

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft } from "lucide-react";
 import clsx from "clsx";
 import { prDone, prStatus, readPR, type PRTone, type WorkPR, type WorkState } from "../lib/runtimeApi";
+import { useI18n } from "../i18n/runtime";
 
 /** A merged or closed chip stays this long at most before it leaves. */
 export const PR_DONE_LINGER_MS = 60 * 60 * 1000;
@@ -14,6 +15,7 @@ const CHECKS: Record<string, string> = { passing: "bg-success", failing: "bg-dan
 type Seen = { loaded: boolean; doneAt: number; doneAtMessages: number };
 
 export const TaskChanges = memo(function TaskChanges({ state }: { state: WorkState }) {
+  useI18n();
   if (!state.pullRequests.length) return null;
   return <div className="my-2 flex flex-wrap gap-2 empty:hidden">
     {state.pullRequests.map(pr => <PRChip key={`${pr.host}:${pr.repository}:${pr.number}`} pr={pr} projectId={state.projectId} messages={state.messages.length} />)}

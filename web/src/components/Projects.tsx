@@ -18,6 +18,8 @@ import {
 } from "../lib/projects";
 import type { Bot, RunStatus, ThreadShell } from "../lib/types";
 import "./projects.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 // The Projects page: everything the user is working on, kept by them and their Bots together.
 // The overview shows to-dos, projects, machines with what runs on each, what's running in T3
@@ -26,7 +28,7 @@ import "./projects.css";
 const KIND_ICON: Record<Kind, typeof Box> = { project: FolderKanban, task: CircleDot, machine: Server, service: Box, repo: FolderGit2, note: FileText, link: Link2 };
 const ACTIVE_RUN: RunStatus[] = ["preparing", "queued", "starting", "running", "waiting"];
 
-const report = (promise: Promise<unknown>) => promise.catch((error: unknown) => toast(error instanceof Error ? error.message : "Couldn't save that"));
+const report = (promise: Promise<unknown>) => promise.catch((error: unknown) => toast(error instanceof Error ? error.message : m(msg("Couldn't save that"))));
 const save = (input: ItemInput) => report(saveItems([input]));
 
 function useNow(ms = 30_000) {
@@ -59,12 +61,12 @@ export function ProjectsPage({ narrow, onBack }: { narrow: boolean; onBack?: () 
 
   return (
     <div className="projects-page flex min-w-0 flex-1 bg-chat">
-      <section className={clsx("flex min-w-0 flex-1 flex-col", narrow && open && "hidden")} aria-label="Projects">
+      <section className={clsx("flex min-w-0 flex-1 flex-col", narrow && open && "hidden")} aria-label={m(msg("Projects"))}>
         <Header narrow={narrow} onBack={onBack} query={query} setQuery={setQuery} onAdd={setAdding} />
         {areas.length > 0 && <AreaTabs areas={areas} area={area} setArea={setArea} />}
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
           {status === "loading" || status === "idle" ? <div className="grid h-40 place-items-center text-muted"><Spinner size={16} /></div>
-            : status === "error" ? <div role="alert" className="m-6 rounded-2xl border border-line p-5 text-[13.5px] text-muted">{error ?? "Couldn't load the board."} <button className="underline" onClick={() => location.reload()}>Reload</button></div>
+            : status === "error" ? <div role="alert" className="m-6 rounded-2xl border border-line p-5 text-[13.5px] text-muted">{error ?? m(msg("Couldn't load the board."))} <button className="underline" onClick={() => location.reload()}>{m(msg("Reload"))}</button></div>
             : items.length === 0 ? <EmptyBoard onAdd={setAdding} />
             : <Overview items={items} itemsById={itemsById} area={area} query={query} narrow={narrow} />}
         </div>
@@ -87,17 +89,17 @@ function Header({ narrow, onBack, query, setQuery, onAdd }: { narrow: boolean; o
   });
   return (
     <header className="projects-header flex shrink-0 flex-wrap items-center gap-2 px-4 pt-3 pb-2 sm:px-6">
-      {onBack && <button className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-hover" aria-label="Back" onClick={onBack}><ArrowLeft size={20} /></button>}
-      <h1 className="text-[20px] font-semibold tracking-tight">Projects</h1>
-      <span className={clsx("projects-live ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px]", live ? "text-muted" : "text-faint")} title={live ? "Changes from you and your Bots appear as they happen" : "Reconnecting…"}>
-        <span className={clsx("size-1.5 rounded-full", live ? "bg-success projects-live-dot" : "bg-faint")} />{status === "ready" ? (live ? "Live" : "Reconnecting") : ""}
+      {onBack && <button className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-hover" aria-label={m(msg("Back"))} onClick={onBack}><ArrowLeft size={20} /></button>}
+      <h1 className="text-[20px] font-semibold tracking-tight">{m(msg("Projects"))}</h1>
+      <span className={clsx("projects-live ml-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px]", live ? "text-muted" : "text-faint")} title={live ? m(msg("Changes from you and your Bots appear as they happen")) : m(msg("Reconnecting…"))}>
+        <span className={clsx("size-1.5 rounded-full", live ? "bg-success projects-live-dot" : "bg-faint")} />{status === "ready" ? (live ? m(msg("Live")) : m(msg("Reconnecting"))) : ""}
       </span>
       <div className={clsx("flex min-w-0 items-center gap-2", narrow ? "order-last w-full" : "ml-auto")}>
         <label className={clsx("relative flex items-center", narrow ? "min-w-0 flex-1" : "w-[240px]")}>
           <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search the board" className="h-8 w-full rounded-full border border-line bg-transparent pr-3 pl-8 text-[13.5px] outline-none focus:border-line-strong" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={m(msg("Search"))} aria-label={m(msg("Search the board"))} className="h-8 w-full rounded-full border border-line bg-transparent pr-3 pl-8 text-[13.5px] outline-none focus:border-line-strong" />
         </label>
-        <Pill onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.right - 180, y: r.bottom + 6 }); }} aria-label="Add to the board"><Plus size={14} />{!narrow && "Add"}</Pill>
+        <Pill onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.right - 180, y: r.bottom + 6 }); }} aria-label={m(msg("Add to the board"))}><Plus size={14} />{!narrow && "Add"}</Pill>
       </div>
       {menu && <Menu items={addItems} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
     </header>
@@ -106,9 +108,9 @@ function Header({ narrow, onBack, query, setQuery, onAdd }: { narrow: boolean; o
 
 function AreaTabs({ areas, area, setArea }: { areas: string[]; area: string | null; setArea: (a: string | null) => void }) {
   return (
-    <nav className="projects-areas flex shrink-0 gap-1 overflow-x-auto px-4 pb-2 sm:px-6" aria-label="Areas">
+    <nav className="projects-areas flex shrink-0 gap-1 overflow-x-auto px-4 pb-2 sm:px-6" aria-label={m(msg("Areas"))}>
       {[null, ...areas].map((a) => (
-        <button key={a ?? "all"} aria-pressed={area === a} onClick={() => setArea(a)} className={clsx("h-7 shrink-0 rounded-full px-3 text-[12.5px] capitalize transition-colors", area === a ? "bg-pill text-pill-fg" : "bg-pill-soft text-fg hover:bg-active")}>{a ?? "All"}</button>
+        <button key={a ?? "all"} aria-pressed={area === a} onClick={() => setArea(a)} className={clsx("h-7 shrink-0 rounded-full px-3 text-[12.5px] capitalize transition-colors", area === a ? "bg-pill text-pill-fg" : "bg-pill-soft text-fg hover:bg-active")}>{a ?? m(msg("All"))}</button>
       ))}
     </nav>
   );
@@ -131,24 +133,24 @@ function Overview({ items, itemsById, area, query, narrow }: { items: BoardItem[
   const nothing = searching && !tasks.length && !projects.length && !machines.length && !loose.length && !notes.length;
   return (
     <div className={clsx("projects-overview mx-auto w-full max-w-[1180px] px-4 pt-2 pb-16 sm:px-6", !narrow && "projects-grid")}>
-      {nothing && <p role="status" className="projects-span py-10 text-center text-[13.5px] text-muted">Nothing on the board matches “{query.trim()}”.</p>}
+      {nothing && <p role="status" className="projects-span py-10 text-center text-[13.5px] text-muted">{m(msg("Nothing on the board matches “{query}”.", { query: query.trim() }))}</p>}
       {pinned.length > 0 && <div className="projects-span flex flex-wrap gap-2">{pinned.map((item) => <PinnedCard key={item.id} item={item} itemsById={itemsById} />)}</div>}
-      {(!searching || tasks.length > 0) && <Panel title="To do" count={tasks.length} className="projects-tasks">
+      {(!searching || tasks.length > 0) && <Panel title={m(msg("To do"))} count={tasks.length} className="projects-tasks">
         <ul>{tasks.map((task) => <TaskRow key={task.id} item={task} itemsById={itemsById} showProject />)}</ul>
-        {!searching && <QuickAdd kind="task" area={area} placeholder="Add a to-do" />}
+        {!searching && <QuickAdd kind="task" area={area} placeholder={m(msg("Add a to-do"))} />}
         {doneRecently.length > 0 && <DoneRecently tasks={doneRecently} itemsById={itemsById} />}
       </Panel>}
-      {(!searching || projects.length > 0) && <Panel title="Projects" count={projects.length} className="projects-projects">
+      {(!searching || projects.length > 0) && <Panel title={m(msg("Projects"))} count={projects.length} className="projects-projects">
         <ul>{projects.map((project) => <ProjectRow key={project.id} item={project} items={items} />)}</ul>
-        {!searching && <QuickAdd kind="project" area={area} placeholder="New project" />}
+        {!searching && <QuickAdd kind="project" area={area} placeholder={m(msg("New project"))} />}
       </Panel>}
-      {(!searching || machines.length > 0 || loose.length > 0) && <Panel title="Machines" count={machines.length} className="projects-span" action={!searching ? <QuickAddButton kind="machine" label="Add machine" area={null} /> : undefined}>
-        {machines.length === 0 && loose.length === 0 && <p className="px-1 py-2 text-[13px] text-muted">Add the computers and servers you work on, or ask a Bot to find them. What runs on each goes underneath.</p>}
+      {(!searching || machines.length > 0 || loose.length > 0) && <Panel title={m(msg("Machines"))} count={machines.length} className="projects-span" action={!searching ? <QuickAddButton kind="machine" label={m(msg("Add machine"))} area={null} /> : undefined}>
+        {machines.length === 0 && loose.length === 0 && <p className="px-1 py-2 text-[13px] text-muted">{m(msg("Add the computers and servers you work on, or ask a Bot to find them. What runs on each goes underneath."))}</p>}
         <div className="projects-machines">{machines.map((machine) => <MachineCard key={machine.id} item={machine} items={items} />)}</div>
-        {loose.length > 0 && <div className="mt-3"><div className="px-1 pb-1 text-[12px] text-muted">Not on a machine yet</div><ul>{loose.map((item) => <ItemRow key={item.id} item={item} itemsById={itemsById} />)}</ul></div>}
+        {loose.length > 0 && <div className="mt-3"><div className="px-1 pb-1 text-[12px] text-muted">{m(msg("Not on a machine yet"))}</div><ul>{loose.map((item) => <ItemRow key={item.id} item={item} itemsById={itemsById} />)}</ul></div>}
       </Panel>}
       {!searching && <RunningNow items={items} />}
-      {(!searching || notes.length > 0) && notes.length > 0 && <Panel title="Notes and links" count={notes.length}>
+      {(!searching || notes.length > 0) && notes.length > 0 && <Panel title={m(msg("Notes and links"))} count={notes.length}>
         <ul>{notes.map((item) => <ItemRow key={item.id} item={item} itemsById={itemsById} />)}</ul>
       </Panel>}
       {!searching && <ActivityPanel />}
@@ -205,9 +207,9 @@ function TaskRow({ item, itemsById, showProject = false }: { item: BoardItem; it
       <TaskCheck item={item} />
       <button className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left" onClick={() => openProjects(item.id)}>
         <span className="min-w-[4ch] truncate text-[13.5px]">{item.title}</span>
-        {item.fields.priority === "high" && <span className="projects-chip projects-chip-high">High</span>}
-        {item.status === "doing" && <span className="projects-chip">Doing</span>}
-        {item.status === "waiting" && <span className="projects-chip">Waiting</span>}
+        {item.fields.priority === "high" && <span className="projects-chip projects-chip-high">{m(msg("High"))}</span>}
+        {item.status === "doing" && <span className="projects-chip">{m(msg("Doing"))}</span>}
+        {item.status === "waiting" && <span className="projects-chip">{m(msg("Waiting"))}</span>}
         {running && <RunBadge state={running} />}
       </button>
       <span className="ml-auto flex shrink-0 items-center gap-2 text-[12px] text-muted">
@@ -224,7 +226,7 @@ function DoneRecently({ tasks, itemsById }: { tasks: BoardItem[]; itemsById: Rec
   return (
     <div className="mt-1">
       <button className="flex h-8 items-center gap-1 px-1 text-[12.5px] text-muted hover:text-fg" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ChevronRight size={13} className={clsx("transition", open && "rotate-90")} /> Done this week {tasks.length}
+        <ChevronRight size={13} className={clsx("transition", open && "rotate-90")} /> {m(msg("Done this week {count}", { count: tasks.length }))}
       </button>
       {open && <ul>{[...tasks].sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "")).map((task) => <TaskRow key={task.id} item={task} itemsById={itemsById} showProject />)}</ul>}
     </div>
@@ -247,11 +249,11 @@ function ProjectRow({ item, items }: { item: BoardItem; items: BoardItem[] }) {
           {running && <RunBadge state={running} />}
         </span>
         <span className="truncate text-[12px] text-muted">
-          {[item.area, tasks.length ? `${open} open${done ? ` · ${done} done` : ""}` : "No to-dos", `${actorName(item.updatedBy)} · ${timeAgo(item.updatedAt)}`].filter(Boolean).join(" · ")}
+          {[item.area, tasks.length ? `${m(msg("{count} open", { count: open }))}${done ? ` · ${m(msg("{count} done", { count: done }))}` : ""}` : m(msg("No to-dos")), `${actorName(item.updatedBy)} · ${timeAgo(item.updatedAt)}`].filter(Boolean).join(" · ")}
         </span>
       </button>
       <FlashTag id={item.id} />
-      {tasks.length > 0 && <span className="projects-progress" aria-label={`${done} of ${tasks.length} to-dos done`}><span style={{ width: `${Math.round((done / tasks.length) * 100)}%` }} /></span>}
+      {tasks.length > 0 && <span className="projects-progress" aria-label={m(msg("{done} of {count} to-dos done", { done, count: tasks.length }))}><span style={{ width: `${Math.round((done / tasks.length) * 100)}%` }} /></span>}
     </li>
   );
 }
@@ -271,7 +273,7 @@ function ItemRow({ item, itemsById, hideParent = false }: { item: BoardItem; ite
       <span className="ml-auto flex shrink-0 items-center gap-2 text-[12px] text-muted">
         <FlashTag id={item.id} />
         {parent && <span className="projects-row-parent max-w-[150px] truncate">{parent.title}</span>}
-        {item.fields.url && <a href={item.fields.url} target="_blank" rel="noreferrer" className="grid size-6 place-items-center rounded-full hover:bg-hover" aria-label={`Open ${item.title}`} onClick={(e) => e.stopPropagation()}><ExternalLink size={13} /></a>}
+        {item.fields.url && <a href={item.fields.url} target="_blank" rel="noreferrer" className="grid size-6 place-items-center rounded-full hover:bg-hover" aria-label={m(msg("Open {name}", { name: item.title }))} onClick={(e) => e.stopPropagation()}><ExternalLink size={13} /></a>}
       </span>
     </li>
   );
@@ -290,7 +292,7 @@ function PinnedCard({ item, itemsById }: { item: BoardItem; itemsById: Record<st
   return (
     <button onClick={() => openProjects(item.id)} className={clsx("projects-pinned flex min-w-[180px] max-w-[280px] items-center gap-2.5 rounded-2xl border border-line px-3 py-2.5 text-left hover:bg-hover", flashing && "projects-flash")}>
       <Icon size={16} className="shrink-0 text-muted" />
-      <span className="min-w-0"><span className="block truncate text-[13.5px] font-medium">{item.title}</span><span className="block truncate text-[12px] text-muted">{item.kind === "project" ? `${open} open` : KIND_LABEL[item.kind]}</span></span>
+      <span className="min-w-0"><span className="block truncate text-[13.5px] font-medium">{item.title}</span><span className="block truncate text-[12px] text-muted">{item.kind === "project" ? m(msg("{count} open", { count: open })) : KIND_LABEL[item.kind]}</span></span>
       <Pin size={12} className="ml-auto shrink-0 text-faint" />
     </button>
   );
@@ -311,7 +313,7 @@ function MachineCard({ item, items }: { item: BoardItem; items: BoardItem[] }) {
         <span className="flex items-center gap-1.5 text-[12px] text-muted"><StatusDot kind="machine" status={item.status} />{STATUS_LABEL[item.status ?? "unknown"]}</span>
       </button>
       {item.fields.host && <div className="mt-0.5 truncate pl-[23px] font-mono text-[11.5px] text-muted">{item.fields.host}</div>}
-      {on.length === 0 ? <p className="mt-2 pl-[23px] text-[12.5px] text-faint">Nothing listed here yet.</p> : <>
+      {on.length === 0 ? <p className="mt-2 pl-[23px] text-[12.5px] text-faint">{m(msg("Nothing listed here yet."))}</p> : <>
         {services.length > 0 && <ul className="mt-2">{services.map((service) => <ItemRow key={service.id} item={service} itemsById={itemsById} />)}</ul>}
         {repos.length > 0 && <ul className={services.length ? "mt-1 border-t border-line pt-1" : "mt-2"}>{repos.map((repo) => <ItemRow key={repo.id} item={repo} itemsById={itemsById} />)}</ul>}
       </>}
@@ -339,7 +341,7 @@ function useLinkedActivity(item: BoardItem, items?: BoardItem[]): RunState | nul
 }
 
 function RunBadge({ state }: { state: RunState }) {
-  return <span className={clsx("projects-run", state === "waiting" && "projects-run-waiting")}>{state === "waiting" ? "Needs you" : "Working"}</span>;
+  return <span className={clsx("projects-run", state === "waiting" && "projects-run-waiting")}>{state === "waiting" ? m(msg("Needs you")) : m(msg("Working"))}</span>;
 }
 
 function RunningNow({ items }: { items: BoardItem[] }) {
@@ -352,8 +354,8 @@ function RunningNow({ items }: { items: BoardItem[] }) {
   const helpers = (id: string) => active.filter((row) => row.thread.lineage.rootThreadId === id && row.thread.id !== id).length;
   roots.sort((a, b) => Number(b.state === "waiting") - Number(a.state === "waiting") || (b.thread.latestRunStartedAt ?? "").localeCompare(a.thread.latestRunStartedAt ?? ""));
   return (
-    <Panel title="Running now" count={roots.length} className="projects-running">
-      {roots.length === 0 ? <p className="px-1 py-2 text-[13px] text-muted">Nothing is running in T3 on this server.</p> : <ul>
+    <Panel title={m(msg("Running now"))} count={roots.length} className="projects-running">
+      {roots.length === 0 ? <p className="px-1 py-2 text-[13px] text-muted">{m(msg("Nothing is running in T3 on this server."))}</p> : <ul>
         {roots.map(({ thread, state }) => {
           const owner = Object.values(bots).find((bot) => bot.projectId === thread.projectId);
           const linked = items.filter((item) => !item.archived && item.links.some((link) => link.type === "thread" && !link.environmentId && link.threadId === thread.id));
@@ -362,8 +364,8 @@ function RunningNow({ items }: { items: BoardItem[] }) {
             <li key={thread.id} className="projects-row">
               {owner ? <ActivityAvatar threadId={thread.id} status={state === "waiting" ? "waiting" : "running"} shape={owner.shape} color={owner.color} picture={owner.avatarImage} size={20} /> : <span className={clsx("projects-dot", state === "waiting" ? "projects-dot-wait" : "projects-dot-ok", "projects-live-dot")} aria-hidden="true" />}
               <button className="flex min-w-0 flex-1 flex-col text-left" disabled={!owner} onClick={() => owner && selectThread(owner, thread.id)}>
-                <span className="min-w-0 truncate text-[13.5px]">{thread.title || "Untitled thread"}</span>
-                <span className="truncate text-[12px] text-muted">{[owner?.name ?? projects[thread.projectId]?.title, extra ? `${extra} helper${extra === 1 ? "" : "s"}` : null, thread.latestRunStartedAt ? `started ${timeAgo(thread.latestRunStartedAt, now)}` : null].filter(Boolean).join(" · ")}</span>
+                <span className="min-w-0 truncate text-[13.5px]">{thread.title || m(msg("Untitled thread"))}</span>
+                <span className="truncate text-[12px] text-muted">{[owner?.name ?? projects[thread.projectId]?.title, extra ? m(msg("{count, plural, one {{count} helper} other {{count} helpers}}", { count: extra })) : null, thread.latestRunStartedAt ? m(msg("started {when}", { when: timeAgo(thread.latestRunStartedAt, now) })) : null].filter(Boolean).join(" · ")}</span>
               </button>
               {linked[0] && <button className="projects-meta-link hidden max-w-[160px] truncate text-[12px] text-muted sm:inline" onClick={() => openProjects(linked[0].id)}>{linked[0].title}</button>}
               <RunBadge state={state} />
@@ -371,7 +373,7 @@ function RunningNow({ items }: { items: BoardItem[] }) {
           );
         })}
       </ul>}
-      <p className="px-1 pt-1 text-[11.5px] text-faint">Live from T3. Bots keep other machines up to date on the board.</p>
+      <p className="px-1 pt-1 text-[11.5px] text-faint">{m(msg("Live from T3. Bots keep other machines up to date on the board."))}</p>
     </Panel>
   );
 }
@@ -383,7 +385,7 @@ function ActivityPanel() {
   const recent = activity.slice(-12).reverse();
   if (!recent.length) return null;
   return (
-    <Panel title="Recent changes" className="projects-activity">
+    <Panel title={m(msg("Recent changes"))} className="projects-activity">
       <ul>{recent.map((entry) => (
         <li key={entry.seq} className="flex items-baseline gap-2 px-1 py-1.5 text-[12.5px]">
           {entry.actor.type === "bot" ? <BotIcon size={12} className="shrink-0 translate-y-[1px] text-muted" /> : <Circle size={8} className="mx-[2px] shrink-0 text-faint" />}
@@ -402,7 +404,7 @@ function ArchivedList({ items, itemsById }: { items: BoardItem[]; itemsById: Rec
   return (
     <div className="projects-span">
       <button className="flex h-8 items-center gap-1 px-1 text-[12.5px] text-muted hover:text-fg" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <ChevronRight size={13} className={clsx("transition", open && "rotate-90")} /> Archived {items.length}
+        <ChevronRight size={13} className={clsx("transition", open && "rotate-90")} /> {m(msg("Archived {count}", { count: items.length }))}
       </button>
       {open && <ul className="opacity-80">{sortItems(items).map((item) => <ItemRow key={item.id} item={item} itemsById={itemsById} />)}</ul>}
     </div>
@@ -422,7 +424,7 @@ function QuickAdd({ kind, area, parentId, machineId, placeholder }: { kind: Kind
       await saveItems([{ kind, title: value, ...(parentId ? { parentId } : area ? { area } : {}), ...(machineId ? { machineId } : {}) }]);
       setTitle("");
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Couldn't add that");
+      toast(error instanceof Error ? error.message : m(msg("Couldn't add that")));
     } finally { setBusy(false); }
   };
   return (
@@ -454,7 +456,7 @@ function NewItemDialog({ kind, area, parentId, machineId, onClose }: { kind: Kin
       onClose();
       openProjects(item.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't add that");
+      setError(cause instanceof Error ? cause.message : m(msg("Couldn't add that")));
       setBusy(false);
     }
   };
@@ -462,12 +464,12 @@ function NewItemDialog({ kind, area, parentId, machineId, onClose }: { kind: Kin
   return (
     <Modal title={`New ${KIND_LABEL[kind].toLowerCase()}`} onClose={onClose} className="w-[400px] max-w-full">
       <form className="p-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={examples[kind]} aria-label="Title" className="h-10 w-full rounded-xl border border-line bg-transparent px-3 text-[16px] outline-none focus:border-line-strong" />
-        <p className="mt-2 text-[12.5px] text-muted">You can add details after, or ask a Bot to fill them in.</p>
+        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={examples[kind]} aria-label={m(msg("Title"))} className="h-10 w-full rounded-xl border border-line bg-transparent px-3 text-[16px] outline-none focus:border-line-strong" />
+        <p className="mt-2 text-[12.5px] text-muted">{m(msg("You can add details after, or ask a Bot to fill them in."))}</p>
         {error && <p role="alert" className="mt-2 text-[13px] text-danger">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
-          <Pill variant="soft" onClick={onClose} disabled={busy}>Cancel</Pill>
-          <Pill type="submit" disabled={busy || !title.trim()}>{busy && <Spinner />}Add</Pill>
+          <Pill variant="soft" onClick={onClose} disabled={busy}>{m(msg("Cancel"))}</Pill>
+          <Pill type="submit" disabled={busy || !title.trim()}>{busy && <Spinner />}{m(msg("Add"))}</Pill>
         </div>
       </form>
     </Modal>
@@ -480,13 +482,13 @@ function EmptyBoard({ onAdd }: { onAdd: (kind: Kind) => void }) {
   return (
     <div className="mx-auto flex max-w-[460px] flex-col items-center px-6 pt-16 pb-10 text-center">
       {main ? <Avatar shape={main.shape} color={main.color} material={main.material} picture={main.avatarImage} size={64} state="happy" /> : <FolderKanban size={40} className="text-muted" />}
-      <h2 className="mt-5 text-[20px] font-semibold tracking-tight">One place for everything you're on</h2>
-      <p className="mt-2 text-[14px] text-muted">Projects, to-dos, your machines and what runs on each, repos and links. You and your Bots keep it up to date together, and every change shows up here as it happens.</p>
-      {main && <Pill className="mt-6 h-10 px-5 text-[14px]" onClick={() => askBot(main, SETUP_REQUEST)}><Sparkles size={15} />Ask {main.name} to set it up</Pill>}
+      <h2 className="mt-5 text-[20px] font-semibold tracking-tight">{m(msg("One place for everything you're on"))}</h2>
+      <p className="mt-2 text-[14px] text-muted">{m(msg("Projects, to-dos, your machines and what runs on each, repos and links. You and your Bots keep it up to date together, and every change shows up here as it happens."))}</p>
+      {main && <Pill className="mt-6 h-10 px-5 text-[14px]" onClick={() => askBot(main, SETUP_REQUEST)}><Sparkles size={15} />{m(msg("Ask {bot} to set it up", { bot: main.name }))}</Pill>}
       <div className="mt-3 flex flex-wrap justify-center gap-2">
-        <Pill variant="soft" onClick={() => onAdd("project")}>Add a project</Pill>
-        <Pill variant="soft" onClick={() => onAdd("task")}>Add a to-do</Pill>
-        <Pill variant="soft" onClick={() => onAdd("machine")}>Add a machine</Pill>
+        <Pill variant="soft" onClick={() => onAdd("project")}>{m(msg("Add a project"))}</Pill>
+        <Pill variant="soft" onClick={() => onAdd("task")}>{m(msg("Add a to-do"))}</Pill>
+        <Pill variant="soft" onClick={() => onAdd("machine")}>{m(msg("Add a machine"))}</Pill>
       </div>
     </div>
   );
@@ -504,8 +506,8 @@ function MissingItem({ narrow }: { narrow: boolean }) {
   return (
     <aside className={clsx("projects-item-panel grid place-items-center p-8 text-center", narrow ? "projects-item-sheet" : "")}>
       <div>
-        <p className="text-[14px]">That item isn't on the board anymore.</p>
-        <Pill variant="soft" className="mt-3" onClick={() => openProjects(null)}>Back to Projects</Pill>
+        <p className="text-[14px]">{m(msg("That item isn't on the board anymore."))}</p>
+        <Pill variant="soft" className="mt-3" onClick={() => openProjects(null)}>{m(msg("Back to Projects"))}</Pill>
       </div>
     </aside>
   );
@@ -536,28 +538,28 @@ function ItemPanel({ item, itemsById, narrow }: { item: BoardItem; itemsById: Re
   const Icon = KIND_ICON[item.kind];
   const close = () => openProjects(null);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(itemUrl(item.id)); toast("Link copied"); } catch { toast(itemUrl(item.id)); }
+    try { await navigator.clipboard.writeText(itemUrl(item.id)); toast(m(msg("Link copied"))); } catch { toast(itemUrl(item.id)); }
   };
   const visibleBots = Object.values(bots).filter((bot) => !bot.hidden).sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name));
   const askMenu = (x: number, y: number) => setMenu({ x, y, items: visibleBots.map((bot) => ({ label: bot.name, icon: <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={16} />, onSelect: () => askBot(bot, askAboutText(item)) })) });
   const moreMenu = (x: number, y: number) => setMenu({ x, y, items: [
-    { label: item.pinned ? "Unpin" : "Pin to top", icon: item.pinned ? <PinOff size={14} /> : <Pin size={14} />, onSelect: () => void save({ id: item.id, pinned: !item.pinned }) },
-    { label: "Copy link", icon: <Copy size={14} />, onSelect: () => void copy() },
-    { label: "Change kind", icon: <Box size={14} />, items: (Object.keys(KIND_LABEL) as Kind[]).filter((kind) => kind !== item.kind).map((kind) => ({ label: KIND_LABEL[kind], onSelect: () => void save({ id: item.id, kind }) })) },
+    { label: item.pinned ? m(msg("Unpin")) : m(msg("Pin to top")), icon: item.pinned ? <PinOff size={14} /> : <Pin size={14} />, onSelect: () => void save({ id: item.id, pinned: !item.pinned }) },
+    { label: m(msg("Copy link")), icon: <Copy size={14} />, onSelect: () => void copy() },
+    { label: m(msg("Change kind")), icon: <Box size={14} />, items: (Object.keys(KIND_LABEL) as Kind[]).filter((kind) => kind !== item.kind).map((kind) => ({ label: KIND_LABEL[kind], onSelect: () => void save({ id: item.id, kind }) })) },
     "divider",
-    { label: item.archived ? "Restore" : "Archive", icon: item.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />, onSelect: () => void save({ id: item.id, archived: !item.archived }) },
-    { label: "Delete", icon: <Trash2 size={14} />, danger: true, onSelect: () => setConfirmDelete(true) },
+    { label: item.archived ? m(msg("Restore")) : m(msg("Archive")), icon: item.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />, onSelect: () => void save({ id: item.id, archived: !item.archived }) },
+    { label: m(msg("Delete")), icon: <Trash2 size={14} />, danger: true, onSelect: () => setConfirmDelete(true) },
   ] });
   return (
     <aside className={clsx("projects-item-panel flex min-w-0 flex-col", narrow ? "projects-item-sheet" : "", flashing && "projects-flash")} aria-label={item.title}>
       <div className="flex h-[52px] shrink-0 items-center gap-1 px-3">
-        <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label={narrow ? "Back" : "Close"} onClick={narrow ? () => history.back() : close}>{narrow ? <ArrowLeft size={19} /> : <X size={17} />}</button>
+        <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label={narrow ? m(msg("Back")) : m(msg("Close"))} onClick={narrow ? () => history.back() : close}>{narrow ? <ArrowLeft size={19} /> : <X size={17} />}</button>
         <span className="flex items-center gap-1.5 text-[12.5px] text-muted"><Icon size={14} />{KIND_LABEL[item.kind]}{item.archived && " · Archived"}</span>
         <FlashTag id={item.id} />
         <div className="ml-auto flex items-center gap-1">
-          {visibleBots.length > 0 && <Pill variant="soft" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); askMenu(r.right - 200, r.bottom + 6); }}><MessageSquare size={14} />Ask a Bot</Pill>}
-          <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label="Copy link" title="Copy link" onClick={() => void copy()}><Link2 size={16} /></button>
-          <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label="More" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); moreMenu(r.right - 200, r.bottom + 6); }}><MoreHorizontal size={17} /></button>
+          {visibleBots.length > 0 && <Pill variant="soft" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); askMenu(r.right - 200, r.bottom + 6); }}><MessageSquare size={14} />{m(msg("Ask a Bot"))}</Pill>}
+          <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label={m(msg("Copy link"))} title={m(msg("Copy link"))} onClick={() => void copy()}><Link2 size={16} /></button>
+          <button className="grid size-9 place-items-center rounded-full hover:bg-hover" aria-label={m(msg("More"))} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); moreMenu(r.right - 200, r.bottom + 6); }}><MoreHorizontal size={17} /></button>
         </div>
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 pb-12">
@@ -568,34 +570,34 @@ function ItemPanel({ item, itemsById, narrow }: { item: BoardItem; itemsById: Re
         {STATUSES[item.kind].length > 0 && <StatusPicker item={item} />}
         <Properties item={item} items={items} />
         <Body item={item} />
-        {(item.kind === "project" || childTasks.length > 0) && <section className="mt-6" aria-label="To-dos">
-          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">To-dos{childTasks.length ? ` · ${childTasks.filter((t) => t.status !== "done").length} open` : ""}</h3>
+        {(item.kind === "project" || childTasks.length > 0) && <section className="mt-6" aria-label={m(msg("To-dos"))}>
+          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">{m(msg("To-dos"))}{childTasks.length ? ` · ${m(msg("{count} open", { count: childTasks.filter((t) => t.status !== "done").length }))}` : ""}</h3>
           <ul>{childTasks.map((task) => <TaskRow key={task.id} item={task} itemsById={itemsById} />)}</ul>
-          <QuickAdd kind="task" area={null} parentId={item.id} placeholder="Add a to-do" />
+          <QuickAdd kind="task" area={null} parentId={item.id} placeholder={m(msg("Add a to-do"))} />
         </section>}
-        {item.kind === "machine" && <section className="mt-6" aria-label="On this machine">
-          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">On this machine</h3>
+        {item.kind === "machine" && <section className="mt-6" aria-label={m(msg("On this machine"))}>
+          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">{m(msg("On this machine"))}</h3>
           <ul>{onMachine.map((child) => <ItemRow key={child.id} item={child} itemsById={itemsById} />)}</ul>
-          <QuickAdd kind="service" area={null} machineId={item.id} placeholder="Add something that runs here" />
+          <QuickAdd kind="service" area={null} machineId={item.id} placeholder={m(msg("Add something that runs here"))} />
         </section>}
-        {childOther.length > 0 && <section className="mt-6" aria-label="Inside">
-          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">Also in here</h3>
+        {childOther.length > 0 && <section className="mt-6" aria-label={m(msg("Inside"))}>
+          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">{m(msg("Also in here"))}</h3>
           <ul>{childOther.map((child) => <ItemRow key={child.id} item={child} itemsById={itemsById} hideParent />)}</ul>
         </section>}
         <Links item={item} itemsById={itemsById} />
-        {linkedFrom.length > 0 && <section className="mt-6" aria-label="Linked from">
-          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">Linked from</h3>
+        {linkedFrom.length > 0 && <section className="mt-6" aria-label={m(msg("Linked from"))}>
+          <h3 className="mb-1 px-1 text-[12.5px] font-semibold text-muted">{m(msg("Linked from"))}</h3>
           <ul>{linkedFrom.map((other) => <ItemRow key={other.id} item={other} itemsById={itemsById} />)}</ul>
         </section>}
-        <p className="mt-8 px-1 text-[11.5px] text-faint">Added by {actorName(item.createdBy)} · {timeAgo(item.createdAt)}{item.updatedAt !== item.createdAt ? ` · changed by ${actorName(item.updatedBy)} · ${timeAgo(item.updatedAt)}` : ""}</p>
+        <p className="mt-8 px-1 text-[11.5px] text-faint">{m(msg("Added by {who}", { who: actorName(item.createdBy) }))} · {timeAgo(item.createdAt)}{item.updatedAt !== item.createdAt ? ` · ${m(msg("changed by {who}", { who: actorName(item.updatedBy) }))} · ${timeAgo(item.updatedAt)}` : ""}</p>
       </div>
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
-      {confirmDelete && <Modal title={`Delete “${item.title}”`} onClose={() => setConfirmDelete(false)} className="w-[380px] max-w-full">
-        <div className="p-4 text-[13.5px] text-muted">{children.length || onMachine.length ? "What's inside it stays on the board and moves up a level. " : ""}Archive it instead if you might want it back.</div>
+      {confirmDelete && <Modal title={m(msg("Delete “{title}”", { title: item.title }))} onClose={() => setConfirmDelete(false)} className="w-[380px] max-w-full">
+        <div className="p-4 text-[13.5px] text-muted">{children.length || onMachine.length ? `${m(msg("What's inside it stays on the board and moves up a level."))} ` : ""}{m(msg("Archive it instead if you might want it back."))}</div>
         <div className="flex justify-end gap-2 border-t border-line p-3">
-          <Pill variant="soft" onClick={() => setConfirmDelete(false)}>Cancel</Pill>
-          <Pill variant="soft" onClick={() => { setConfirmDelete(false); void save({ id: item.id, archived: true }); }}>Archive</Pill>
-          <Pill variant="danger" onClick={() => { setConfirmDelete(false); void report(deleteItems([item.id]).then(close)); }}>Delete</Pill>
+          <Pill variant="soft" onClick={() => setConfirmDelete(false)}>{m(msg("Cancel"))}</Pill>
+          <Pill variant="soft" onClick={() => { setConfirmDelete(false); void save({ id: item.id, archived: true }); }}>{m(msg("Archive"))}</Pill>
+          <Pill variant="danger" onClick={() => { setConfirmDelete(false); void report(deleteItems([item.id]).then(close)); }}>{m(msg("Delete"))}</Pill>
         </div>
       </Modal>}
     </aside>
@@ -624,7 +626,7 @@ function TitleEditor({ item }: { item: BoardItem }) {
   }, [title.draft]);
   return (
     <textarea
-      ref={ref} rows={1} value={title.draft} aria-label="Title"
+      ref={ref} rows={1} value={title.draft} aria-label={m(msg("Title"))}
       onFocus={title.focus} onBlur={title.blur} onChange={(e) => title.setDraft(e.target.value.replace(/\n/g, " "))}
       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } if (e.key === "Escape") { title.reset(); e.currentTarget.blur(); } }}
       className={clsx("projects-title min-w-0 flex-1 resize-none bg-transparent text-[22px] leading-[30px] font-semibold tracking-tight outline-none", item.status === "done" && "text-muted line-through")}
@@ -634,7 +636,7 @@ function TitleEditor({ item }: { item: BoardItem }) {
 
 function StatusPicker({ item }: { item: BoardItem }) {
   return (
-    <div className="mt-3 flex flex-wrap gap-1" role="radiogroup" aria-label="Status">
+    <div className="mt-3 flex flex-wrap gap-1" role="radiogroup" aria-label={m(msg("Status"))}>
       {STATUSES[item.kind].map((status) => (
         <button key={status} role="radio" aria-checked={item.status === status} onClick={() => void save({ id: item.id, status })}
           className={clsx("flex h-7 items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-colors", item.status === status ? "bg-pill text-pill-fg" : "bg-pill-soft hover:bg-active")}>
@@ -652,20 +654,20 @@ function Properties({ item, items }: { item: BoardItem; items: BoardItem[] }) {
   const area = useDraft(item.area ?? "", (next) => void save({ id: item.id, area: next.trim() || null }));
   return (
     <dl className="projects-props mt-5">
-      {item.kind !== "machine" && <Prop label="Part of">
-        <select value={item.parentId ?? ""} onChange={(e) => void save({ id: item.id, parentId: e.target.value || null })} className={clsx("projects-input", !item.parentId && "text-faint")} aria-label="Part of">
-          <option value="">Top level</option>
+      {item.kind !== "machine" && <Prop label={m(msg("Part of"))}>
+        <select value={item.parentId ?? ""} onChange={(e) => void save({ id: item.id, parentId: e.target.value || null })} className={clsx("projects-input", !item.parentId && "text-faint")} aria-label={m(msg("Part of"))}>
+          <option value="">{m(msg("Top level"))}</option>
           {parents.map((parent) => <option key={parent.id} value={parent.id}>{parent.title}</option>)}
         </select>
       </Prop>}
-      {(item.kind === "service" || item.kind === "repo") && <Prop label="Machine">
-        <select value={item.machineId ?? ""} onChange={(e) => void save({ id: item.id, machineId: e.target.value || null })} className={clsx("projects-input", !item.machineId && "text-faint")} aria-label="Machine">
-          <option value="">Not set</option>
+      {(item.kind === "service" || item.kind === "repo") && <Prop label={m(msg("Machine"))}>
+        <select value={item.machineId ?? ""} onChange={(e) => void save({ id: item.id, machineId: e.target.value || null })} className={clsx("projects-input", !item.machineId && "text-faint")} aria-label={m(msg("Machine"))}>
+          <option value="">{m(msg("Not set"))}</option>
           {machines.map((machine) => <option key={machine.id} value={machine.id}>{machine.title}</option>)}
         </select>
       </Prop>}
-      {(!item.parentId || item.area) && <Prop label="Area">
-        <input list="projects-areas" value={area.draft} placeholder="Not set" onFocus={area.focus} onBlur={area.blur} onChange={(e) => area.setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="projects-input" aria-label="Area" />
+      {(!item.parentId || item.area) && <Prop label={m(msg("Area"))}>
+        <input list="projects-areas" value={area.draft} placeholder={m(msg("Not set"))} onFocus={area.focus} onBlur={area.blur} onChange={(e) => area.setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="projects-input" aria-label={m(msg("Area"))} />
         <datalist id="projects-areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>
       </Prop>}
       {FIELDS_FOR[item.kind].map((field) => <FieldEditor key={field} item={item} field={field} />)}
@@ -687,21 +689,21 @@ function FieldEditor({ item, field }: { item: BoardItem; field: keyof BoardItem[
   };
   const draft = useDraft(value, commit);
   if (field === "priority") return <Prop label={FIELD_LABEL[field]}>
-    <select value={item.fields.priority ?? "normal"} onChange={(e) => void save({ id: item.id, fields: { priority: e.target.value === "normal" ? null : e.target.value as BoardItem["fields"]["priority"] } })} className="projects-input" aria-label="Priority">
+    <select value={item.fields.priority ?? "normal"} onChange={(e) => void save({ id: item.id, fields: { priority: e.target.value === "normal" ? null : e.target.value as BoardItem["fields"]["priority"] } })} className="projects-input" aria-label={m(msg("Priority"))}>
       {PRIORITIES.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
     </select>
   </Prop>;
   if (field === "due") return <Prop label={FIELD_LABEL[field]}>
-    <input type="date" value={item.fields.due ?? ""} onChange={(e) => void save({ id: item.id, fields: { due: e.target.value || null } })} className={clsx("projects-input", !item.fields.due && "projects-input-empty")} aria-label="Due date" />
+    <input type="date" value={item.fields.due ?? ""} onChange={(e) => void save({ id: item.id, fields: { due: e.target.value || null } })} className={clsx("projects-input", !item.fields.due && "projects-input-empty")} aria-label={m(msg("Due date"))} />
   </Prop>;
   const mono = field === "path" || field === "host" || field === "branch" || field === "port";
   return <Prop label={FIELD_LABEL[field]}>
     <span className="flex min-w-0 items-center gap-1">
-      <input value={draft.draft} inputMode={field === "port" ? "numeric" : undefined} placeholder={field === "url" ? "https://" : field === "tags" ? "comma separated" : "Not set"}
+      <input value={draft.draft} inputMode={field === "port" ? "numeric" : undefined} placeholder={field === "url" ? "https://" : field === "tags" ? m(msg("comma separated")) : m(msg("Not set"))}
         onFocus={draft.focus} onBlur={draft.blur} onChange={(e) => draft.setDraft(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { draft.reset(); e.currentTarget.blur(); } }}
         className={clsx("projects-input", mono && draft.draft && "font-mono text-[12.5px]")} aria-label={FIELD_LABEL[field]} />
-      {field === "url" && item.fields.url && <a href={item.fields.url} target="_blank" rel="noreferrer" className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-hover" aria-label="Open address"><ExternalLink size={13} /></a>}
+      {field === "url" && item.fields.url && <a href={item.fields.url} target="_blank" rel="noreferrer" className="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-hover" aria-label={m(msg("Open address"))}><ExternalLink size={13} /></a>}
     </span>
   </Prop>;
 }
@@ -720,11 +722,11 @@ function Body({ item }: { item: BoardItem }) {
   };
   const changedMeanwhile = editing && (item.body ?? "") !== startedFrom.current;
   return (
-    <section className="mt-6" aria-label="Notes">
-      <h3 className="mb-1 flex items-center px-1 text-[12.5px] font-semibold text-muted">Notes{!editing && <button className="ml-auto text-[12px] font-normal hover:text-fg" onClick={() => { startedFrom.current = item.body ?? ""; setEditing(true); }}>{item.body ? "Edit" : "Add notes"}</button>}</h3>
+    <section className="mt-6" aria-label={m(msg("Notes"))}>
+      <h3 className="mb-1 flex items-center px-1 text-[12.5px] font-semibold text-muted">{m(msg("Notes"))}{!editing && <button className="ml-auto text-[12px] font-normal hover:text-fg" onClick={() => { startedFrom.current = item.body ?? ""; setEditing(true); }}>{item.body ? m(msg("Edit")) : m(msg("Add notes"))}</button>}</h3>
       {editing ? <>
-        <textarea ref={ref} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={finish} onKeyDown={(e) => { if (e.key === "Escape") { setDraft(item.body ?? ""); setEditing(false); } if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur(); }} placeholder="Context, decisions, next steps, commands. Markdown works." className="w-full resize-none rounded-xl border border-line bg-transparent p-3 text-[13.5px] leading-[21px] outline-none focus:border-line-strong" />
-        {changedMeanwhile && <p role="status" className="mt-1 px-1 text-[12px] text-attention">{actorName(item.updatedBy)} changed these notes while you were editing. Saving keeps your version.</p>}
+        <textarea ref={ref} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={finish} onKeyDown={(e) => { if (e.key === "Escape") { setDraft(item.body ?? ""); setEditing(false); } if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur(); }} placeholder={m(msg("Context, decisions, next steps, commands. Markdown works."))} className="w-full resize-none rounded-xl border border-line bg-transparent p-3 text-[13.5px] leading-[21px] outline-none focus:border-line-strong" />
+        {changedMeanwhile && <p role="status" className="mt-1 px-1 text-[12px] text-attention">{m(msg("{who} changed these notes while you were editing. Saving keeps your version.", { who: actorName(item.updatedBy) }))}</p>}
       </> : item.body ? <div className="md projects-body cursor-text rounded-xl px-1 text-[13.5px] leading-[21px]" onDoubleClick={() => { startedFrom.current = item.body ?? ""; setEditing(true); }}>
         <RichMarkdown bots={Object.values(bots).map((b) => ({ slug: b.slug, name: b.name }))} components={{ a: BoardMarkdownLink }}>{item.body}</RichMarkdown>
       </div> : null}
@@ -747,19 +749,19 @@ function Links({ item, itemsById }: { item: BoardItem; itemsById: Record<string,
   const [error, setError] = useState("");
   const add = async () => {
     const link = parseLinkInput(value.trim());
-    if (!link) { setError("Paste a web address, a T3 thread link or a Projects item link."); return; }
+    if (!link) { setError(m(msg("Paste a web address, a T3 thread link or a Projects item link."))); return; }
     try {
       await saveItems([{ id: item.id, addLinks: [link] }]);
       setValue(""); setError(""); setAdding(false);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't add the link"); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : m(msg("Couldn't add the link"))); }
   };
-  if (!item.links.length && !adding) return <button className="mt-6 flex h-8 items-center gap-1.5 px-1 text-[12.5px] text-muted hover:text-fg" onClick={() => setAdding(true)}><Link2 size={13} />Add a link</button>;
+  if (!item.links.length && !adding) return <button className="mt-6 flex h-8 items-center gap-1.5 px-1 text-[12.5px] text-muted hover:text-fg" onClick={() => setAdding(true)}><Link2 size={13} />{m(msg("Add a link"))}</button>;
   return (
-    <section className="mt-6" aria-label="Links">
-      <h3 className="mb-1 flex items-center px-1 text-[12.5px] font-semibold text-muted">Links{!adding && <button className="ml-auto text-[12px] font-normal hover:text-fg" onClick={() => setAdding(true)}>Add</button>}</h3>
+    <section className="mt-6" aria-label={m(msg("Links"))}>
+      <h3 className="mb-1 flex items-center px-1 text-[12.5px] font-semibold text-muted">{m(msg("Links"))}{!adding && <button className="ml-auto text-[12px] font-normal hover:text-fg" onClick={() => setAdding(true)}>{m(msg("Add"))}</button>}</h3>
       <ul>{item.links.map((link, index) => <LinkRow key={index} link={link} itemsById={itemsById} onRemove={() => void save({ id: item.id, removeLinks: [link] })} />)}</ul>
       {adding && <form className="mt-1 px-1" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <input autoFocus value={value} onChange={(e) => { setValue(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Escape") setAdding(false); }} placeholder="https://…, t3-thread://… or an item link" aria-label="Link" className="h-9 w-full rounded-xl border border-line bg-transparent px-3 text-[13.5px] outline-none focus:border-line-strong" />
+        <input autoFocus value={value} onChange={(e) => { setValue(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Escape") setAdding(false); }} placeholder="https://…, t3-thread://… or an item link" aria-label={m(msg("Link"))} className="h-9 w-full rounded-xl border border-line bg-transparent px-3 text-[13.5px] outline-none focus:border-line-strong" />
         {error && <p role="alert" className="mt-1 text-[12px] text-danger">{error}</p>}
       </form>}
     </section>
@@ -794,8 +796,8 @@ function LinkRow({ link, itemsById, onRemove }: { link: BoardLink; itemsById: Re
     const bot = Object.values(bots).find((b) => b.mainThreadId === link.threadId);
     const state = threadState(thread);
     icon = bot || owner ? <ActivityAvatar threadId={thread?.id} status={state} shape={(bot ?? owner)!.shape} color={(bot ?? owner)!.color} picture={(bot ?? owner)!.avatarImage} size={18} /> : <MessageSquare size={14} className="text-muted" />;
-    label ||= bot ? `${bot.name}'s chat` : thread?.title || "T3 thread";
-    detail = link.environmentId ? "On another machine" : state === "running" ? "Working now" : state === "waiting" ? "Needs you" : thread ? (projects[thread.projectId]?.title ?? "") : "Thread";
+    label ||= bot ? `${bot.name}'s chat` : thread?.title || m(msg("T3 thread"));
+    detail = link.environmentId ? m(msg("On another machine")) : state === "running" ? m(msg("Working now")) : state === "waiting" ? m(msg("Needs you")) : thread ? (projects[thread.projectId]?.title ?? "") : m(msg("Thread"));
     if (bot) action = () => select(bot.slug);
     else if (owner && thread) action = () => selectThread(owner, thread.id);
     else if (link.environmentId) href = `/api/thread-link?environmentId=${encodeURIComponent(link.environmentId)}&threadId=${encodeURIComponent(link.threadId)}`;
@@ -803,13 +805,13 @@ function LinkRow({ link, itemsById, onRemove }: { link: BoardLink; itemsById: Re
     const bot = bots[link.slug];
     icon = bot ? <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={18} /> : <BotIcon size={14} className="text-muted" />;
     label ||= bot?.name ?? link.slug;
-    detail = "Bot";
+    detail = m(msg("Bot"));
     if (bot) action = () => select(bot.slug);
   } else if (link.type === "item") {
     const target = itemsById[link.id];
     const Icon = target ? KIND_ICON[target.kind] : Link2;
     icon = <Icon size={14} className="text-muted" />;
-    label ||= target?.title ?? "Removed item";
+    label ||= target?.title ?? m(msg("Removed item"));
     detail = target ? KIND_LABEL[target.kind] : "";
     if (target) action = () => openProjects(target.id);
   } else if (link.type === "url") {
@@ -821,8 +823,8 @@ function LinkRow({ link, itemsById, onRemove }: { link: BoardLink; itemsById: Re
   } else {
     // A project that became a Bot opens as that Bot.
     const bot = link.environmentId ? undefined : Object.values(bots).find((b) => b.projectId === link.projectId);
-    label ||= bot?.name ?? projects[link.projectId]?.title ?? "T3 project";
-    detail = link.environmentId ? "T3 project on another machine" : bot ? "Bot" : "T3 project";
+    label ||= bot?.name ?? projects[link.projectId]?.title ?? m(msg("T3 project"));
+    detail = link.environmentId ? m(msg("T3 project on another machine")) : bot ? m(msg("Bot")) : m(msg("T3 project"));
     icon = bot ? <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={18} /> : <FolderGit2 size={14} className="text-muted" />;
     if (bot) action = () => select(bot.slug);
   }
@@ -832,7 +834,7 @@ function LinkRow({ link, itemsById, onRemove }: { link: BoardLink; itemsById: Re
       {action ? <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={action}>{content}</button>
         : href ? <a className="flex min-w-0 flex-1 items-center gap-2.5" href={href} target="_blank" rel="noreferrer">{content}</a>
         : <span className="flex min-w-0 flex-1 items-center gap-2.5">{content}</span>}
-      <button className="projects-remove grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-fg" aria-label={`Remove link ${label}`} onClick={onRemove}><X size={12} /></button>
+      <button className="projects-remove grid size-6 shrink-0 place-items-center rounded-full text-muted hover:bg-hover hover:text-fg" aria-label={m(msg("Remove link {label}", { label }))} onClick={onRemove}><X size={12} /></button>
     </li>
   );
 }
@@ -845,10 +847,10 @@ export function BoardItemChip({ id, children }: { id: string; children?: ReactNo
   const item = useBoard((s) => s.items[id]);
   const Icon = item ? KIND_ICON[item.kind] : FolderKanban;
   return (
-    <button className="projects-chat-chip" onClick={() => openProjects(id)} title="Open in Projects">
+    <button className="projects-chat-chip" onClick={() => openProjects(id)} title={m(msg("Open in Projects"))}>
       <Icon size={13} aria-hidden="true" />
       <span>{item?.title ?? children}</span>
-      {item?.kind === "task" && item.status === "done" && <Check size={12} aria-label="done" />}
+      {item?.kind === "task" && item.status === "done" && <Check size={12} aria-label={m(msg("done"))} />}
     </button>
   );
 }

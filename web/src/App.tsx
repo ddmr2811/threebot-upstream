@@ -30,6 +30,8 @@ import { runBackGuard } from "./lib/backGuard";
 import "./home-avatar.css";
 import { useI18n } from "./i18n/runtime";
 import { DEFAULT_PALETTE, isDarkMode } from "./lib/themes";
+import { msg } from "gt-react";
+import { m } from "./i18n/messages";
 
 function useTheme() {
   const theme = useApp((s) => s.settings?.theme ?? "dark");
@@ -86,8 +88,8 @@ export default function App() {
   useEffect(() => {
     boot();
   }, []);
-  if (auth === "unknown" || auth === "loading") return <div className="grid h-full place-items-center bg-app"><div role="status" className="flex items-center gap-2 text-[14px] text-muted"><Spinner size={16} />Loading Bot…</div></div>;
-  if (auth === "error") return <div className="grid h-full place-items-center bg-app"><div className="flex w-full max-w-[340px] flex-col items-center px-5 text-center"><h1 className="text-[22px] font-medium">Couldn't load Bot</h1><p role="alert" className="mt-2 text-[13.5px] text-muted">Check your connection and try again.</p><Pill className="mt-5 h-10 w-full text-[14px]" onClick={() => { void boot(); }}>Try again</Pill><a href={`${location.pathname}${location.search}`} className="mt-3 text-[13.5px] text-muted underline">Reload page</a></div></div>;
+  if (auth === "unknown" || auth === "loading") return <div className="grid h-full place-items-center bg-app"><div role="status" className="flex items-center gap-2 text-[14px] text-muted"><Spinner size={16} />{m(msg("Loading Bot…"))}</div></div>;
+  if (auth === "error") return <div className="grid h-full place-items-center bg-app"><div className="flex w-full max-w-[340px] flex-col items-center px-5 text-center"><h1 className="text-[22px] font-medium">{m(msg("Couldn't load Bot"))}</h1><p role="alert" className="mt-2 text-[13.5px] text-muted">{m(msg("Check your connection and try again."))}</p><Pill className="mt-5 h-10 w-full text-[14px]" onClick={() => { void boot(); }}>{m(msg("Try again"))}</Pill><a href={`${location.pathname}${location.search}`} className="mt-3 text-[13.5px] text-muted underline">{m(msg("Reload page"))}</a></div></div>;
   if (auth === "access") return <AccessLogin />;
   if (auth === "password") return <Login />;
   return (
@@ -110,9 +112,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     return (
       <div className="grid flex-1 place-items-center bg-chat p-8 text-center">
         <div>
-          <div className="text-[15px] font-medium">Something went wrong</div>
+          <div className="text-[15px] font-medium">{m(msg("Something went wrong"))}</div>
           <div className="mt-2 max-w-[420px] font-mono text-[12px] text-muted">{this.state.error.message}</div>
-          <Pill className="mt-4" onClick={() => this.setState({ error: null })}>Try again</Pill>
+          <Pill className="mt-4" onClick={() => this.setState({ error: null })}>{m(msg("Try again"))}</Pill>
         </div>
       </div>
     );
@@ -320,28 +322,28 @@ function MainBotDialog({ intent, initialSlug }: { intent: MainBotIntent; initial
       if (intent.kind === "hide") await updateBot(intent.slug, { hidden: true, pinned: false });
       openDialog(intent.kind === "delete" ? { kind: "delete-bot", slug: intent.slug } : null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't change the main Bot");
+      setError(cause instanceof Error ? cause.message : m(msg("Couldn't change the main Bot")));
       setBusy(false);
     }
   };
-  return <Modal title="Choose a primary Bot" onClose={close} className="w-[440px] max-w-full">
+  return <Modal title={m(msg("Choose a primary Bot"))} onClose={close} className="w-[440px] max-w-full">
     <div className="min-h-0 overflow-y-auto p-4">
-      <p className="mb-3 text-[13.5px] text-muted">{intent.kind === "replace" ? `Choose a Bot to replace ${main?.name ?? "your main Bot"}.` : `Choose another main Bot before ${intent.kind === "hide" ? "hiding" : "deleting"} ${bots[intent.slug]?.name ?? "this Bot"}.`} Your main Bot appears first with a star.</p>
-      <input autoFocus={!narrow} type="search" aria-label="Search Bots" placeholder="Search Bots" disabled={busy} value={query} onChange={(event) => setQuery(event.target.value)} className="mb-3 h-10 w-full rounded-xl border border-line bg-transparent px-3 text-[16px] outline-none focus:border-line-strong" />
-      {candidates.length ? <div role="radiogroup" aria-label="Main Bot" className="space-y-1">
+      <p className="mb-3 text-[13.5px] text-muted">{intent.kind === "replace" ? m(msg("Choose a Bot to replace {bot}.", { bot: main?.name ?? m(msg("your main Bot")) })) : intent.kind === "hide" ? m(msg("Choose another main Bot before hiding {bot}.", { bot: bots[intent.slug]?.name ?? m(msg("this Bot")) })) : m(msg("Choose another main Bot before deleting {bot}.", { bot: bots[intent.slug]?.name ?? m(msg("this Bot")) }))} {m(msg("Your main Bot appears first with a star."))}</p>
+      <input autoFocus={!narrow} type="search" aria-label={m(msg("Search Bots"))} placeholder={m(msg("Search Bots"))} disabled={busy} value={query} onChange={(event) => setQuery(event.target.value)} className="mb-3 h-10 w-full rounded-xl border border-line bg-transparent px-3 text-[16px] outline-none focus:border-line-strong" />
+      {candidates.length ? <div role="radiogroup" aria-label={m(msg("Main Bot"))} className="space-y-1">
         {matches.map((bot) => <label key={bot.slug} className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left focus-within:border-line-strong ${choice === bot.slug ? "border-line-strong bg-active" : "border-transparent hover:bg-hover"}`}>
           <Avatar shape={bot.shape} color={bot.color} picture={bot.avatarImage} size={36} />
-          <span className="min-w-0 flex-1"><span className="block truncate text-[14px]">{bot.name}</span>{bot.hidden && <span className="text-[12px] text-muted">Hidden · will be shown in sidebar</span>}</span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[14px]">{bot.name}</span>{bot.hidden && <span className="text-[12px] text-muted">{m(msg("Hidden · will be shown in sidebar"))}</span>}</span>
           <input type="radio" name="primary-bot" value={bot.slug} checked={choice === bot.slug} disabled={busy} onChange={() => setChoice(bot.slug)} className="size-4 shrink-0 accent-[var(--fg)]" />
         </label>)}
-        {!matches.length && <p role="status" className="py-3 text-[13.5px] text-muted">No Bots match your search.</p>}
-      </div> : <p className="text-[13.5px] text-muted">Create another Bot to choose a different main Bot.</p>}
+        {!matches.length && <p role="status" className="py-3 text-[13.5px] text-muted">{m(msg("No Bots match your search."))}</p>}
+      </div> : <p className="text-[13.5px] text-muted">{m(msg("Create another Bot to choose a different main Bot."))}</p>}
       {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
     </div>
     <div className="flex shrink-0 justify-end gap-2 border-t border-line p-3">
-      <Pill variant="soft" disabled={busy} onClick={close}>Cancel</Pill>
-      {!candidates.length && <Pill variant="soft" onClick={() => openDialog("new-bot")}>Create Bot</Pill>}
-      <Pill disabled={busy || !choice || !bots[choice] || bots[choice].primary} onClick={replace}>{busy && <Spinner />} Confirm</Pill>
+      <Pill variant="soft" disabled={busy} onClick={close}>{m(msg("Cancel"))}</Pill>
+      {!candidates.length && <Pill variant="soft" onClick={() => openDialog("new-bot")}>{m(msg("Create Bot"))}</Pill>}
+      <Pill disabled={busy || !choice || !bots[choice] || bots[choice].primary} onClick={replace}>{busy && <Spinner />} {m(msg("Confirm"))}</Pill>
     </div>
   </Modal>;
 }
@@ -355,10 +357,10 @@ function Welcome() {
           <Avatar shape="sparkle" color="teal" size={56} />
           <Avatar shape="clover" color="orange" size={56} />
         </div>
-        <h1 className="mt-6 text-[26px] font-medium tracking-tight">Threebot</h1>
-        <p className="mt-2 max-w-[360px] text-[14px] text-muted">Your personal agents.</p>
+        <h1 className="mt-6 text-[26px] font-medium tracking-tight">{"Threebot"}</h1>
+        <p className="mt-2 max-w-[360px] text-[14px] text-muted">{m(msg("Your personal agents."))}</p>
         <Pill className="mt-6 h-10 px-5 text-[14px]" onClick={() => openDialog("new-bot")}>
-          Meet your first Bot
+          {m(msg("Meet your first Bot"))}
         </Pill>
       </div>
     </div>
@@ -377,18 +379,18 @@ function Login() {
             await api.login(password);
             location.reload();
           } catch {
-            setError("Wrong password");
+            setError(m(msg("Wrong password")));
           }
         }}
         className="flex w-[300px] flex-col items-center"
       >
         <Avatar shape="sphere" color="white" size={64} state="happy" />
-        <h1 className="mt-5 text-[22px] font-medium">Threebot</h1>
-        <p className="mt-1 text-[13.5px] text-muted">Your personal agents.</p>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="mt-6 h-10 w-full rounded-full border border-line bg-transparent px-4 text-[14px] outline-none focus:border-line-strong" />
+        <h1 className="mt-5 text-[22px] font-medium">{"Threebot"}</h1>
+        <p className="mt-1 text-[13.5px] text-muted">{m(msg("Your personal agents."))}</p>
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={m(msg("Password"))} className="mt-6 h-10 w-full rounded-full border border-line bg-transparent px-4 text-[14px] outline-none focus:border-line-strong" />
         {error && <div className="mt-2 text-[12.5px] text-danger">{error}</div>}
         <Pill type="submit" className="mt-3 h-10 w-full text-[14px]">
-          Sign in →
+          {m(msg("Sign in →"))}
         </Pill>
       </form>
     </div>
@@ -399,8 +401,8 @@ function AccessLogin() {
   // The installed worker answers normal navigations from its cache, so only /login reaches Cloudflare.
   return <div className="grid h-full place-items-center bg-app"><div className="flex w-full max-w-[340px] flex-col items-center px-5 text-center">
     <Avatar shape="sphere" color="black" size={64} state="sleeping" />
-    <h1 className="mt-5 text-[22px] font-medium">Threebot</h1>
-    <p className="mt-2 text-[13.5px] text-muted">Your session ended. Sign in again with your account.</p>
-    <a href={`login?next=${encodeURIComponent(location.pathname + location.search)}`} className="mt-5 flex h-10 w-full items-center justify-center rounded-full bg-pill px-4 text-[14px] font-medium text-pill-fg">Sign in with Cloudflare</a>
+    <h1 className="mt-5 text-[22px] font-medium">{"Threebot"}</h1>
+    <p className="mt-2 text-[13.5px] text-muted">{m(msg("Your session ended. Sign in again with your account."))}</p>
+    <a href={`login?next=${encodeURIComponent(location.pathname + location.search)}`} className="mt-5 flex h-10 w-full items-center justify-center rounded-full bg-pill px-4 text-[14px] font-medium text-pill-fg">{m(msg("Sign in with Cloudflare"))}</a>
   </div></div>;
 }

@@ -3,6 +3,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import "../mobile-settings.css";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 export function IconButton({ className, children, ref, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> }) {
   return (
@@ -74,7 +76,7 @@ export function Switch({ checked, onChange, label, labelledBy, describedBy, busy
   );
 }
 
-export function Modal({ onClose, onBack, children, className, title, label = "Dialog", headerActions, backIcon, backdropStyle, backdropClassName }: { onClose: () => void; onBack?: () => void; children: ReactNode; className?: string; title?: ReactNode; label?: string; headerActions?: ReactNode; backIcon?: ReactNode; backdropStyle?: CSSProperties; backdropClassName?: string }) {
+export function Modal({ onClose, onBack, children, className, title, label = m(msg("Dialog")), headerActions, backIcon, backdropStyle, backdropClassName }: { onClose: () => void; onBack?: () => void; children: ReactNode; className?: string; title?: ReactNode; label?: string; headerActions?: ReactNode; backIcon?: ReactNode; backdropStyle?: CSSProperties; backdropClassName?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const previousFocus = useRef(document.activeElement);
   const close = useRef(onClose);
@@ -101,15 +103,15 @@ export function Modal({ onClose, onBack, children, className, title, label = "Di
       <div ref={panel} data-bot-modal role="dialog" aria-modal="true" aria-labelledby={title !== undefined ? titleId : undefined} aria-label={title === undefined ? label : undefined} tabIndex={-1} className={clsx("pop-in flex max-h-[90vh] min-w-0 flex-col overflow-y-auto rounded-2xl border border-line bg-elevated shadow-[var(--shadow-pop)]", className)}>
         {title !== undefined && (
           <div className="bot-modal-header flex min-h-12 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
-            {onBack && <IconButton onClick={onBack} aria-label="Back">{backIcon ?? <ChevronLeft size={20} />}</IconButton>}
-            <IconButton className="bot-modal-dismiss" onClick={onClose} aria-label="Close">
+            {onBack && <IconButton className="bot-modal-back" onClick={onBack} aria-label={m(msg("Back"))}>{backIcon ?? <ChevronLeft size={20} />}</IconButton>}
+            <IconButton className="bot-modal-dismiss" onClick={onClose} aria-label={m(msg("Close"))}>
               <X size={16} />
             </IconButton>
             <div id={titleId} className="bot-modal-title min-w-0 flex-1 break-words text-[14px] font-semibold">{title}</div>
             {headerActions}
           </div>
         )}
-        {title === undefined && <div className="bot-mobile-only-header bot-modal-header"><IconButton onClick={onClose} className="bot-modal-dismiss" aria-label="Close"><X size={16} /></IconButton><span className="bot-modal-title">{label === "Dialog" ? "" : label}</span></div>}
+        {title === undefined && <div className="bot-mobile-only-header bot-modal-header"><IconButton onClick={onClose} className="bot-modal-dismiss" aria-label={m(msg("Close"))}><X size={16} /></IconButton><span className="bot-modal-title">{label === "Dialog" ? "" : label}</span></div>}
         {children}
       </div>
     </div>, document.body,

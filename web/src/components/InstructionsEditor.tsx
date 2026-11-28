@@ -4,6 +4,8 @@ import { Modal, Pill } from "./ui";
 import { RichMarkdown } from "./RichMarkdown";
 import type { Bot } from "../lib/types";
 import type { InstructionFile } from "../lib/instructions";
+import { msg } from "gt-react";
+import { m } from "../i18n/messages";
 
 type View = "write" | "preview";
 
@@ -48,34 +50,34 @@ export function InstructionsEditor({
 
   return <Modal
     onClose={onRequestClose}
-    title={<span className="flex min-w-0 items-baseline gap-1.5"><span className="truncate">Editing instructions</span><span className="truncate text-[12px] font-normal text-muted">· {bot.name}</span></span>}
+    title={<span className="flex min-w-0 items-baseline gap-1.5"><span className="truncate">{m(msg("Editing instructions"))}</span><span className="truncate text-[12px] font-normal text-muted">· {bot.name}</span></span>}
     className="instructions-editor"
   >
     <div className="instructions-editor-shell" data-view={view}>
       <div className="instructions-editor-toolbar">
         <span className="instructions-editor-toolbar-title">{file.path}</span>
-        <div className="instructions-editor-view" role="group" aria-label="Editor view">
-          <button type="button" aria-pressed={view === "write"} onClick={() => { setView("write"); editor.current?.focus(); }}>Write</button>
-          <button type="button" aria-pressed={view === "preview"} onClick={() => setView("preview")}>Preview</button>
+        <div className="instructions-editor-view" role="group" aria-label={m(msg("Editor view"))}>
+          <button type="button" aria-pressed={view === "write"} onClick={() => { setView("write"); editor.current?.focus(); }}>{m(msg("Write"))}</button>
+          <button type="button" aria-pressed={view === "preview"} onClick={() => setView("preview")}>{m(msg("Preview"))}</button>
         </div>
-        <span className="instructions-editor-shortcut">Ctrl/⌘S to save</span>
+        <span className="instructions-editor-shortcut">{m(msg("Ctrl/⌘S to save"))}</span>
       </div>
 
       <div className="instructions-editor-grid">
-        <section className="instructions-editor-pane instructions-editor-write" aria-label="Markdown editor">
+        <section className="instructions-editor-pane instructions-editor-write" aria-label={m(msg("Markdown editor"))}>
           <div className="instructions-editor-pane-head">
-            <span>Markdown</span>
+            <span>{m(msg("Markdown"))}</span>
             <span>{draft.length.toLocaleString()} / {file.maxChars.toLocaleString()}</span>
           </div>
           <textarea
             ref={editor}
-            aria-label="Edit instructions"
+            aria-label={m(msg("Edit instructions"))}
             aria-describedby="instructions-editor-hint"
             className="instructions-editor-textarea"
             value={draft}
             autoFocus
             spellCheck
-            placeholder="Say what this Bot is for, what it owns, and how it should work."
+            placeholder={m(msg("Say what this Bot is for, what it owns, and how it should work."))}
             onChange={(event) => onDraft(event.target.value)}
             onKeyDown={(event) => {
               if ((event.metaKey || event.ctrlKey) && (event.key === "s" || event.key === "Enter")) {
@@ -86,15 +88,15 @@ export function InstructionsEditor({
           />
         </section>
 
-        <section className="instructions-editor-pane instructions-editor-preview" aria-label="Preview">
+        <section className="instructions-editor-pane instructions-editor-preview" aria-label={m(msg("Preview"))}>
           <div className="instructions-editor-pane-head">
-            <span>Preview</span>
-            <span>How {bot.name} reads it</span>
+            <span>{m(msg("Preview"))}</span>
+            <span>{m(msg("How {bot} reads it", { bot: bot.name }))}</span>
           </div>
           <div className="instructions-editor-preview-body memory-view md">
             {draft.trim()
               ? <RichMarkdown>{draft}</RichMarkdown>
-              : <p className="text-[13px] text-muted">Nothing yet. The preview appears as you write.</p>}
+              : <p className="text-[13px] text-muted">{m(msg("Nothing yet. The preview appears as you write."))}</p>}
           </div>
         </section>
       </div>
@@ -103,23 +105,23 @@ export function InstructionsEditor({
         <ShieldCheck size={12} aria-hidden="true" /> No passwords, keys or tokens here; use the Vault.
       </p>
 
-      {error && <p role="alert" className="instructions-editor-alert text-danger">Couldn't refresh instructions: {error}</p>}
+      {error && <p role="alert" className="instructions-editor-alert text-danger">{m(msg("Couldn't refresh instructions: {error}", { error }))}</p>}
       {lengthError && <p role="alert" className="instructions-editor-alert text-danger">{lengthError}</p>}
-      {overWarn && !tooLong && <p className="instructions-editor-alert text-attention"><TriangleAlert size={12} className="mr-1 inline-block align-[-2px]" aria-hidden="true" />Some models may cut a file this long. Consider tightening it.</p>}
+      {overWarn && !tooLong && <p className="instructions-editor-alert text-attention"><TriangleAlert size={12} className="mr-1 inline-block align-[-2px]" aria-hidden="true" />{m(msg("Some models may cut a file this long. Consider tightening it."))}</p>}
 
       {conflict && <div role="alert" className="instructions-editor-conflict">
-        These instructions changed while you were editing, maybe by {bot.name} or in another tab.
+        {m(msg("These instructions changed while you were editing, maybe by {bot} or in another tab.", { bot: bot.name }))}
         <div className="mt-2 flex flex-wrap gap-2">
-          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" disabled={saving} onClick={onOverwrite}>Save mine over it</Pill>
-          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" onClick={onUseTheirs}>Load theirs</Pill>
+          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" disabled={saving} onClick={onOverwrite}>{m(msg("Save mine over it"))}</Pill>
+          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" onClick={onUseTheirs}>{m(msg("Load theirs"))}</Pill>
         </div>
       </div>}
 
-      {confirmDiscard && <div role="alertdialog" aria-label="Discard changes?" className="instructions-editor-confirm">
-        <span>Discard unsaved changes?</span>
+      {confirmDiscard && <div role="alertdialog" aria-label={m(msg("Discard changes?"))} className="instructions-editor-confirm">
+        <span>{m(msg("Discard unsaved changes?"))}</span>
         <div className="ml-auto flex shrink-0 gap-2">
-          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" autoFocus onClick={onKeepEditing}>Keep editing</Pill>
-          <Pill variant="danger" className="h-9 px-3 text-[12.5px]" onClick={onCancel}>Discard</Pill>
+          <Pill variant="soft" className="h-9 px-3 text-[12.5px]" autoFocus onClick={onKeepEditing}>{m(msg("Keep editing"))}</Pill>
+          <Pill variant="danger" className="h-9 px-3 text-[12.5px]" onClick={onCancel}>{m(msg("Discard"))}</Pill>
         </div>
       </div>}
 
@@ -127,11 +129,11 @@ export function InstructionsEditor({
         <div className="instructions-editor-meta">
           <span>{draft.length.toLocaleString()} / {file.maxChars.toLocaleString()} characters</span>
           <span aria-hidden="true">·</span>
-          <span className={overWarn ? "text-attention" : undefined}>{formatBytes(totalBytes)} total / {formatBytes(file.maxTotalBytes)} max</span>
+          <span className={overWarn ? "text-attention" : undefined}>{m(msg("{total} total / {max} max", { total: formatBytes(totalBytes), max: formatBytes(file.maxTotalBytes) }))}</span>
         </div>
         <div className="instructions-editor-actions">
-          <Pill variant="soft" className="instructions-editor-cancel" onClick={onRequestClose}>Cancel</Pill>
-          <Pill className="instructions-editor-save" disabled={saving || tooLong || unchanged || Boolean(conflict)} onClick={onSave}>{saving ? "Saving…" : "Save"}</Pill>
+          <Pill variant="soft" className="instructions-editor-cancel" onClick={onRequestClose}>{m(msg("Cancel"))}</Pill>
+          <Pill className="instructions-editor-save" disabled={saving || tooLong || unchanged || Boolean(conflict)} onClick={onSave}>{saving ? m(msg("Saving…")) : m(msg("Save"))}</Pill>
         </div>
       </div>
     </div>
